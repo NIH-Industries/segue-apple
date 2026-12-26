@@ -5,8 +5,10 @@ import AVFoundation
 /// where a node's volume stops at full.
 @MainActor
 final class Deck {
+    struct Unplayable: Error {}
+
     private let node = AVAudioPlayerNode()
-    private let eq = AVAudioUnitEQ(numberOfBands: 1)
+    private var eq = AVAudioUnitEQ(numberOfBands: 1)
     private let engine: AVAudioEngine
     private let output: AVAudioNode
     private var file: AVAudioFile?
@@ -35,9 +37,16 @@ final class Deck {
     func load(_ url: URL, gain: Double) throws -> Double {
         stop()
         let file = try AVAudioFile(forReading: url)
+        guard (1...2).contains(file.processingFormat.channelCount) else { throw Unplayable() }
         if format != file.processingFormat {
+            // An eq that has been used for one format won't take another while
+            // audio is running, and says so with an exception swift can't
+            // catch. A new one will, and the mixer after it takes anything.
             engine.disconnectNodeOutput(node)
-            engine.disconnectNodeOutput(eq)
+            engine.detach(eq)
+            eq = AVAudioUnitEQ(numberOfBands: 1)
+            engine.attach(eq)
+            // Joined to the mixer last, which is what brings the node to life.
             engine.connect(node, to: eq, format: file.processingFormat)
             engine.connect(eq, to: output, format: file.processingFormat)
             format = file.processingFormat

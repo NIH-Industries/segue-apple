@@ -8,14 +8,14 @@ import Testing
     nonisolated static let rate = 44100.0
 
     /// A steady tone, at a level that says which track is which.
-    static func tone(_ level: Float, seconds: Double, rate: Double = rate) throws -> URL {
+    static func tone(_ level: Float, seconds: Double, rate: Double = rate, channels: AVAudioChannelCount = 2) throws -> URL {
         let url = try temporaryDirectory().appending(path: "tone.wav")
-        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: channels)!
         let file = try AVAudioFile(forWriting: url, settings: format.settings)
         let frames = AVAudioFrameCount(seconds * rate)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
         buffer.frameLength = frames
-        for channel in 0..<2 {
+        for channel in 0..<Int(channels) {
             for frame in 0..<Int(frames) {
                 buffer.floatChannelData![channel][frame] = level * Float(sin(2 * .pi * 1000 * Double(frame) / rate))
             }
@@ -155,6 +155,20 @@ import Testing
         allowed.value = true
         player.retry()
         try await until { player.current != nil }
+        player.pause()
+    }
+
+    @Test func crossfadesBetweenFilesOfAnyFormat() async throws {
+        let formats: [(Double, AVAudioChannelCount)] = [(44100, 2), (44100, 1), (48000, 2), (22050, 1), (44100, 2), (8000, 1), (96000, 2)]
+        let files = try formats.map { try Self.tone(0.5, seconds: 10, rate: $0.0, channels: $0.1) }
+        let player = Player(library: try makeLibrary(), muted: true) { files[Int($0.key.prefix(1))!] }
+        player.add(files.indices.map { track("\($0).wav", 10) })
+        for index in files.indices {
+            try await until { player.current?.track.key == "\(index).wav" && player.position > 0.2 }
+            try await Task.sleep(for: .milliseconds(300))
+            if index < files.count - 1 { player.skip() }
+        }
+        #expect(player.problem == nil)
         player.pause()
     }
 

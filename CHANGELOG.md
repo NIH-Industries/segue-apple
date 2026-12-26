@@ -12,4 +12,5 @@
 - Scrobble to Last.fm, keeping what's played with no signal to send later
 - Play the whole collection at random, for as long as you like
 - Show what is playing beside the search on an iPad
+- Carry on into a track with a different sample rate, or in mono, rather than crashing
 - Have an icon
