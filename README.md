@@ -10,11 +10,12 @@ Only a prototype so far: search, a queue, and playback.
 
 Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
-    bin/snapshot        # copies ~/.segue/library.db into the app
+    segue covers        # collects album art, with the music drive attached
+    bin/snapshot        # copies the library and covers into the app
     xcodegen generate
     open Segue.xcodeproj
 
-The library is built into the app, so after a scan or an analyse, run `bin/snapshot` and install it again.
+The library is built into the app, so after a scan, an analyse or new covers, run `bin/snapshot` and install it again.
 
 In the app's settings, enter a B2 application key that can only read, and only the music bucket. A key that can
 reach every bucket is refused. It's kept in the keychain.
@@ -28,6 +29,8 @@ build these environment variables are read at launch:
 | --- | --- |
 | `SEGUE_B2_API` | where to sign in, `http://localhost:8799` for the fake |
 | `SEGUE_QUEUE` | words to search for, queueing the first five tracks found |
+| `SEGUE_SEARCH` | words to start with in the search box |
+| `SEGUE_SHOW_QUEUE` | starts with the queue open |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
 | `SEGUE_MUTE` | plays silently |
 

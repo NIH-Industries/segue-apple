@@ -11,7 +11,8 @@ struct NowPlayingBar: View {
                 if let problem = player.problem {
                     Text(problem).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                HStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    if let track = player.current?.track { CoverView(track: track).frame(width: 48, height: 48) }
                     Button(action: open) {
                         VStack(alignment: .leading) {
                             Text(player.current?.track.title ?? (player.isWaiting ? "Fetching…" : "Nothing playing")).lineLimit(1)
@@ -60,7 +61,13 @@ struct QueueView: View {
             List {
                 if let track = player.current?.track {
                     Section("Playing") {
-                        TrackRow(track: track)
+                        VStack {
+                            CoverView(track: track).frame(width: 240, height: 240)
+                            Text(track.title).font(.headline).multilineTextAlignment(.center)
+                            Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
                         Slider(value: Binding(get: { scrubbing ?? min(player.position, player.duration) }, set: { scrubbing = $0 }),
                                in: 0...max(player.duration, 1)) {
                             Text("Position")

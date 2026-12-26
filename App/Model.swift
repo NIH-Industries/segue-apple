@@ -7,6 +7,7 @@ import SegueKit
 final class Model {
     let library: Library
     let player: Player
+    let covers: Covers
     private(set) var credentials: B2Credentials?
     private let client: B2Client
     private let remote: RemoteControls
@@ -33,9 +34,10 @@ final class Model {
         }
         self.client = client
         self.credentials = credentials
-        library = try Library(url: url)
+        library = try Library(url: url, covers: Bundle.main.url(forResource: "covers", withExtension: "db"))
+        covers = Covers(library: library)
         player = Player(library: library, muted: muted) { try await cache.file(for: $0) }
-        remote = RemoteControls(player: player)
+        remote = RemoteControls(player: player, covers: covers)
         #if DEBUG
         if let words = environment["SEGUE_QUEUE"] {
             player.add(Array(try library.search(words).prefix(5)))

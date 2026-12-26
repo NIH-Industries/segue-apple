@@ -5,4 +5,4 @@ DerivedData/
 *.xcodeproj/
 xcuserdata/
 # a snapshot of the real index, made by bin/snapshot
-/App/Resources/library.db*
+/App/Resources/

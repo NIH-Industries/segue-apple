@@ -23,6 +23,9 @@ public struct Track: Identifiable, Hashable, Sendable {
         self.mtime = mtime
     }
 
+    /// The folder it's in, which along with the album says which cover is its own.
+    public var folder: String { (key as NSString).deletingLastPathComponent }
+
     static let playable: Set<String> = ["mp3", "m4a", "flac", "wav", "aac", "aif", "aiff"]
 
     /// iOS has no decoder for the odd wma or ogg.

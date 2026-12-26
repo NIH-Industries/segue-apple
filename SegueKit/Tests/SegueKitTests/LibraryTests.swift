@@ -10,11 +10,9 @@ func temporaryDirectory() throws -> URL {
 }
 
 /// A library laid out as segue's is, with only the columns this reads.
-func makeLibrary(_ sql: String = "") throws -> Library {
-    let url = try temporaryDirectory().appending(path: "library.db")
-    var db: OpaquePointer?
-    sqlite3_open(url.path, &db)
-    defer { sqlite3_close(db) }
+func makeLibrary(_ sql: String = "", covers: String? = nil) throws -> Library {
+    let directory = try temporaryDirectory()
+    let url = directory.appending(path: "library.db")
     let schema = """
         CREATE TABLE tracks (id INTEGER PRIMARY KEY, key TEXT, title TEXT, artist TEXT, album TEXT,
           albumartist TEXT, length INTEGER, size INTEGER, mtime INTEGER);
@@ -25,11 +23,21 @@ func makeLibrary(_ sql: String = "") throws -> Library {
         \(sql)
         INSERT INTO search(search) VALUES ('rebuild');
         """
+    try makeDatabase(at: url, schema)
+    guard let covers else { return try Library(url: url) }
+    let art = directory.appending(path: "covers.db")
+    try makeDatabase(at: art, "CREATE TABLE covers (folder TEXT, album TEXT, stamp TEXT, image BLOB); \(covers)")
+    return try Library(url: url, covers: art)
+}
+
+func makeDatabase(at url: URL, _ sql: String) throws {
+    var db: OpaquePointer?
+    sqlite3_open(url.path, &db)
+    defer { sqlite3_close(db) }
     var message: UnsafeMutablePointer<CChar>?
-    guard sqlite3_exec(db, schema, nil, nil, &message) == SQLITE_OK else {
+    guard sqlite3_exec(db, sql, nil, nil, &message) == SQLITE_OK else {
         throw Library.Failure(message: message.map { String(cString: $0) } ?? "")
     }
-    return try Library(url: url)
 }
 
 @Suite struct LibraryTests {
@@ -62,6 +70,15 @@ func makeLibrary(_ sql: String = "") throws -> Library {
         let track = try #require(try library.search("not it").first)
         #expect(track.title == "01 Other.wma")
         #expect(!track.isPlayable)
+    }
+
+    @Test func findsTheCoverForATracksOwnAlbum() throws {
+        let covers = "INSERT INTO covers VALUES ('x', 'one', '', x'01'), ('x', 'two', '', x'02'), ('', '', '', x'03');"
+        let library = try makeLibrary(covers: covers)
+        #expect(try library.cover(for: Track(id: 1, key: "x/1.mp3", album: "two")) == Data([2]))
+        #expect(try library.cover(for: Track(id: 1, key: "loose.mp3")) == Data([3]))
+        #expect(try library.cover(for: Track(id: 1, key: "y/1.mp3", album: "two")) == nil)
+        #expect(try makeLibrary().cover(for: Track(id: 1, key: "x/1.mp3", album: "two")) == nil)
     }
 
     @Test func prefersMarksSetByHand() throws {

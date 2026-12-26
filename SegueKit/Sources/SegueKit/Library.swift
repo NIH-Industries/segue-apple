@@ -10,14 +10,20 @@ public final class Library: @unchecked Sendable {
 
     private var db: OpaquePointer?
     private let lock = NSLock()
+    private var hasCovers = false
 
-    public init(url: URL) throws {
+    /// The covers are a database of their own, which segue covers makes.
+    public init(url: URL, covers: URL? = nil) throws {
         // Immutable, since a snapshot in the app bundle can't have a journal beside it.
         let status = sqlite3_open_v2(url.absoluteString + "?immutable=1", &db,
                                      SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
         guard status == SQLITE_OK else {
             sqlite3_close(db)
             throw Failure(message: "can't open the library at \(url.lastPathComponent)")
+        }
+        if let covers {
+            try query("ATTACH ?1 AS art", [covers.absoluteString + "?immutable=1"]) { _ in }
+            hasCovers = true
         }
     }
 
@@ -34,7 +40,7 @@ public final class Library: @unchecked Sendable {
 
     /// Everything in the same directory, in running order.
     public func album(of track: Track) throws -> [Track] {
-        let folder = (track.key as NSString).deletingLastPathComponent
+        let folder = track.folder
         if folder.isEmpty { return [track] }
         return try tracks("SELECT * FROM tracks WHERE substr(key, 1, length(?1)) = ?1 ORDER BY key", [folder + "/"])
     }
@@ -58,6 +64,17 @@ public final class Library: @unchecked Sendable {
         var found: Loudness?
         try query("SELECT lufs, peak FROM loudness WHERE key = ?1", [track.key]) { row in
             found = Loudness(lufs: sqlite3_column_double(row, 0), peak: sqlite3_column_double(row, 1))
+        }
+        return found
+    }
+
+    /// The jpeg for a track's album, for the many that have one.
+    public func cover(for track: Track) throws -> Data? {
+        guard hasCovers else { return nil }
+        var found: Data?
+        try query("SELECT image FROM art.covers WHERE folder = ?1 AND album = ?2", [track.folder, track.album]) { row in
+            guard let bytes = sqlite3_column_blob(row, 0) else { return }
+            found = Data(bytes: bytes, count: Int(sqlite3_column_bytes(row, 0)))
         }
         return found
     }

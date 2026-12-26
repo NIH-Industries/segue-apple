@@ -47,6 +47,13 @@ struct SearchView: View {
             }
         }
         .task(id: text) { await search() }
+        #if DEBUG
+        .onAppear {
+            let environment = ProcessInfo.processInfo.environment
+            text = environment["SEGUE_SEARCH"] ?? text
+            showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil
+        }
+        #endif
         .sheet(isPresented: $showingQueue) { QueueView() }
         .sheet(isPresented: $showingSettings) { SettingsView() }
     }
@@ -73,7 +80,8 @@ struct TrackRow: View {
     let track: Track
 
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
+            CoverView(track: track).frame(width: 44, height: 44)
             VStack(alignment: .leading) {
                 Text(track.title).lineLimit(1)
                 Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)

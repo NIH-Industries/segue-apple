@@ -6,8 +6,12 @@ import SegueKit
 final class RemoteControls {
     private let player: Player
 
-    init(player: Player) {
+    private let covers: Covers
+    private var showing: Track?
+
+    init(player: Player, covers: Covers) {
         self.player = player
+        self.covers = covers
         let center = MPRemoteCommandCenter.shared()
         on(center.playCommand) { $0.play() }
         on(center.pauseCommand) { $0.pause() }
@@ -36,7 +40,7 @@ final class RemoteControls {
             if !player.isWaiting { center.nowPlayingInfo = nil }
             return
         }
-        center.nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: track.title,
             MPMediaItemPropertyArtist: track.artist,
             MPMediaItemPropertyAlbumTitle: track.album,
@@ -44,5 +48,24 @@ final class RemoteControls {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: player.position,
             MPNowPlayingInfoPropertyPlaybackRate: player.isPlaying ? 1.0 : 0.0,
         ]
+        if track != showing {
+            showing = track
+            artwork = nil
+            Task {
+                let image = await covers.image(for: track)
+                guard showing == track, let image else { return }
+                artwork = Self.artwork(image)
+                update()
+            }
+        }
+        if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        center.nowPlayingInfo = info
+    }
+
+    private var artwork: MPMediaItemArtwork?
+
+    /// Not on the main actor, since the system asks for the image on a thread of its own.
+    private nonisolated static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 }
