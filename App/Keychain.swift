@@ -3,27 +3,33 @@ import SegueKit
 import Security
 
 enum Keychain {
-    private static let item: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "name.ryall.segue.b2",
-        kSecAttrAccount: "b2",
-    ]
-
-    static func load() -> B2Credentials? {
-        var found: CFTypeRef?
-        let query = item.merging([kSecReturnData: true]) { $1 }
-        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
-        return try? JSONDecoder().decode(B2Credentials.self, from: data)
+    enum Item: String {
+        case b2, lastFMKeys, lastFMSession
     }
 
-    static func save(_ credentials: B2Credentials) throws {
-        SecItemDelete(item as CFDictionary)
-        let attributes = item.merging([
-            kSecValueData: try JSONEncoder().encode(credentials),
+    static func load<Value: Decodable>(_ item: Item) -> Value? {
+        var found: CFTypeRef?
+        let query = attributes(item).merging([kSecReturnData: true]) { $1 }
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+        return try? JSONDecoder().decode(Value.self, from: data)
+    }
+
+    static func save<Value: Encodable>(_ value: Value, as item: Item) throws {
+        remove(item)
+        let new = attributes(item).merging([
+            kSecValueData: try JSONEncoder().encode(value),
             // Readable while the phone is locked, since that's when music plays.
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]) { $1 }
-        let status = SecItemAdd(attributes as CFDictionary, nil)
+        let status = SecItemAdd(new as CFDictionary, nil)
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+    }
+
+    static func remove(_ item: Item) {
+        SecItemDelete(attributes(item) as CFDictionary)
+    }
+
+    private static func attributes(_ item: Item) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: "name.ryall.segue.\(item.rawValue)", kSecAttrAccount: item.rawValue]
     }
 }

@@ -9,7 +9,7 @@ struct SegueApp: App {
         WindowGroup {
             switch model {
             case .success(let model):
-                SearchView().environment(model).environment(model.player)
+                SearchView().environment(model).environment(model.player).environment(model.scrobbler)
             case .failure(let error):
                 ContentUnavailableView("No library", systemImage: "externaldrive.badge.xmark",
                                        description: Text(error.localizedDescription))

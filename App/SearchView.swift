@@ -51,7 +51,9 @@ struct SearchView: View {
             }
         }
         .onChange(of: scenePhase, initial: true) {
-            if scenePhase == .active { Task { await model.update() } }
+            guard scenePhase == .active else { return }
+            model.scrobbler.send()
+            Task { await model.update() }
         }
         .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await search() }
         #if DEBUG
@@ -59,6 +61,7 @@ struct SearchView: View {
             let environment = ProcessInfo.processInfo.environment
             text = environment["SEGUE_SEARCH"] ?? text
             showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil
+            showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
         }
         #endif
         .sheet(isPresented: $showingQueue) { QueueView() }

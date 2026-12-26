@@ -8,6 +8,7 @@ final class Model {
     let library = Library()
     let player: Player
     let covers: Covers
+    let scrobbler: Scrobbler
     private(set) var credentials: B2Credentials?
     /// What is open, which changes when a newer one arrives.
     private(set) var installed: LibraryStore.Installed?
@@ -19,7 +20,7 @@ final class Model {
 
     init() throws {
         var api = B2Client.api
-        var credentials = Keychain.load()
+        var credentials: B2Credentials? = Keychain.load(.b2)
         var muted = false
         #if DEBUG
         // bin/fake-b2 stands in for Backblaze in the simulator.
@@ -49,6 +50,7 @@ final class Model {
         }
         covers = Covers(library: library)
         player = Player(library: library, muted: muted) { try await cache.file(for: $0) }
+        scrobbler = Scrobbler(player: player)
         remote = RemoteControls(player: player, covers: covers)
         #if DEBUG
         if let words = environment["SEGUE_QUEUE"] {
@@ -96,7 +98,7 @@ final class Model {
         await client.use(new)
         do {
             let bucket = try await client.connect()
-            try Keychain.save(new)
+            try Keychain.save(new, as: .b2)
             credentials = new
             player.retry()
             Task { await update() }

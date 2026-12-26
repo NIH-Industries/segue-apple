@@ -152,6 +152,7 @@ struct SettingsView: View {
                 }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                ScrobblingSection()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

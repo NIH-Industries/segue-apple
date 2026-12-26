@@ -24,6 +24,9 @@ public final class Player {
 
     /// Told when what is playing, or whether it is, changes.
     @ObservationIgnored public var onChange: () -> Void = {}
+    /// Told of each track as it starts, and again once enough of it has been heard to count.
+    @ObservationIgnored public var onStart: (Track, Date) -> Void = { _, _ in }
+    @ObservationIgnored public var onListened: (Track, Date) -> Void = { _, _ in }
 
     private struct Ramp {
         let deck: Deck
@@ -52,6 +55,10 @@ public final class Player {
     @ObservationIgnored private var ramps: [Ramp] = []
     /// The current track is to be started from `position` once audio is flowing.
     @ObservationIgnored private var resuming = false
+    /// How much of the current track is still to be heard for it to count.
+    @ObservationIgnored private var unheard: Double?
+    @ObservationIgnored private var startedAt = Date()
+    @ObservationIgnored var needed: (Double) -> Double? = Scrobble.needed
     /// Why the last track to be dropped was, while that is still news.
     @ObservationIgnored private var dropped: String?
     @ObservationIgnored private var engineStarted: UInt64 = 0
@@ -189,6 +196,7 @@ public final class Player {
             return
         }
 
+        listen(elapsed)
         let now = deck.position
         // Only as often as anyone could read it, since the screen redraws for each.
         if abs(now - position) >= 0.25 { position = now }
@@ -204,6 +212,16 @@ public final class Player {
             if cues.finish - now <= Player.followAhead { lineUp(next) }
         } else if now >= cues.handover() {
             crossfade(to: next, cues.fades(at: now))
+        }
+    }
+
+    /// Goes by time spent playing rather than position, so seeking doesn't count.
+    private func listen(_ elapsed: Double) {
+        guard let left = unheard, let track = current?.track else { return }
+        unheard = left - min(elapsed, 1)
+        if left - elapsed <= 0 {
+            unheard = nil
+            onListened(track, startedAt)
         }
     }
 
@@ -262,8 +280,11 @@ public final class Player {
         cues = loaded
         position = loaded.start
         duration = loaded.finish
+        unheard = needed(loaded.length)
+        startedAt = Date()
         fill()
         onChange()
+        onStart(item.track, startedAt)
     }
 
     private func finishQueue() {

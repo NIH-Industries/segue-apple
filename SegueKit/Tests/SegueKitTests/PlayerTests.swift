@@ -158,5 +158,30 @@ import Testing
         player.pause()
     }
 
+    @Test func countsATrackOnceHalfOfItHasBeenHeard() async throws {
+        let library = try makeLibrary("INSERT INTO cues VALUES ('a.wav', 'cue_in', 'detected', 29);")
+        let file = try Self.tone(0.5, seconds: 60)
+        let player = Player(library: library, muted: true) { _ in file }
+        var started: [String] = [], listened: [String] = []
+        player.onStart = { track, _ in started.append(track.key) }
+        player.onListened = { track, _ in listened.append(track.key) }
+        player.add([track("a.wav", 60)])
+        try await until { player.position > 29.5 }
+        #expect(started == ["a.wav"])
+        // Skipping to near the end isn't listening to it.
+        player.seek(to: 58)
+        try await until { !player.isPlaying }
+        #expect(listened.isEmpty)
+        #expect(started.count == 1)
+
+        player.needed = { _ in 1 }
+        player.add([track("a.wav", 60)])
+        try await until { !listened.isEmpty }
+        #expect(player.position > 29.6 && player.position < 31)
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(listened == ["a.wav"])
+        player.pause()
+    }
+
     final class Flag: @unchecked Sendable { var value = false }
 }

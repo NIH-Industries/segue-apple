@@ -28,6 +28,11 @@ The app fetches the library and covers from the bucket, where segue puts them:
 
 It looks for a newer one whenever it's opened, and carries on with the one it has when there's no signal.
 
+## Scrobbling
+
+Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. A track counts
+once half of it, or four minutes, has been heard. Anything played with no signal is sent later.
+
 ## Trying it without a key
 
 `bin/fake-b2 b2:markryall-music` stands in for Backblaze on localhost, fetching through rclone. Given a second place, it
@@ -40,6 +45,7 @@ build these environment variables are read at launch:
 | `SEGUE_QUEUE` | words to search for, queueing the first five tracks found |
 | `SEGUE_SEARCH` | words to start with in the search box |
 | `SEGUE_SHOW_QUEUE` | starts with the queue open |
+| `SEGUE_SHOW_SETTINGS` | starts with the settings open |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
 | `SEGUE_MUTE` | plays silently |
 

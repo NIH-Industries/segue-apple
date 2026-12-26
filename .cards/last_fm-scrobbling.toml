@@ -1,5 +1,6 @@
 name = "Last.fm scrobbling"
-status = "todo"
+status = "inprogress"
+owner = "claudia"
 description = """
 Scrobble what the phone plays, to the same Last.fm account as segue does.
 
@@ -12,8 +13,12 @@ Scrobble what the phone plays, to the same Last.fm account as segue does.
 ## Notes
 - segue does this in `lib/segue/scrobbler.rb`, with an api key and secret from `~/.lastfm.yml`. The phone needs them too: entered in settings, rather than built into the app or committed
 - Count the time actually heard, so seeking and skipping don't scrobble a track that wasn't listened to. Cue points shorten what plays, so go by the length between them
-- Use https, which segue's scrobbler doesn't"""
+- Use https, which segue's scrobbler doesn't
+
+- Built 2026-12-26. Signs in with a token approved on Last.fm's page, as segue does, with the keys and session in the keychain
+- What has been heard goes by time spent playing, so seeking and skipping don't count. Scrobbles wait on disk until they are sent
+- Not tried against the real Last.fm yet, only a stand-in: that needs signing in on the phone"""
 created_at = "2026-12-26T05:19:16.228870Z"
-updated_at = "2026-12-26T05:19:16.228870Z"
+updated_at = "2026-12-26T05:35:34.882465Z"
 tags = ["lastfm"]
 priority = "medium"

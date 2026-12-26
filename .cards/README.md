@@ -2,15 +2,15 @@
 
 # segue-ios
 
-## Todo (2)
+## Todo (1)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
-- [Last.fm scrobbling](last_fm-scrobbling.toml) — priority: medium · tags: `lastfm`
 
-## In Progress (2)
+## In Progress (3)
 
 - [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — owner: claudia · priority: medium · tags: `backblaze`, `library`
 - [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
+- [Last.fm scrobbling](last_fm-scrobbling.toml) — owner: claudia · priority: medium · tags: `lastfm`
 
 ## Done (3)
 
