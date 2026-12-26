@@ -6,11 +6,12 @@
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
 
-## In Progress (3)
+## In Progress (4)
 
 - [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — owner: claudia · priority: medium · tags: `backblaze`, `library`
 - [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
 - [Last.fm scrobbling](last_fm-scrobbling.toml) — owner: claudia · priority: medium · tags: `lastfm`
+- [Random play](random-play.toml) — owner: claudia · tags: `player`
 
 ## Done (3)
 

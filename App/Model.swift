@@ -50,6 +50,10 @@ final class Model {
         }
         covers = Covers(library: library)
         player = Player(library: library, muted: muted) { try await cache.file(for: $0) }
+        player.pick = { [library] count, keys in
+            let least = UserDefaults.standard.integer(forKey: "leastQuality")
+            return (try? library.random(count, atLeast: least, except: keys)) ?? []
+        }
         scrobbler = Scrobbler(player: player)
         remote = RemoteControls(player: player, covers: covers)
         #if DEBUG
@@ -57,6 +61,12 @@ final class Model {
             Task {
                 while installed == nil { try? await Task.sleep(for: .seconds(0.2)) }
                 player.add(Array(((try? library.search(words)) ?? []).prefix(5)))
+            }
+        }
+        if environment["SEGUE_RANDOM"] != nil {
+            Task {
+                while installed == nil { try? await Task.sleep(for: .seconds(0.2)) }
+                player.playRandom(true)
             }
         }
         // Only the end of each track, for listening to one transition after another.

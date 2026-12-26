@@ -10,6 +10,8 @@ public final class Player {
     public struct Item: Identifiable, Equatable, Sendable {
         public let id = UUID()
         public let track: Track
+        /// Picked by random play, so it gives way to anything asked for.
+        var isRandom = false
     }
 
     public private(set) var current: Item?
@@ -19,9 +21,13 @@ public final class Player {
     /// Meant to be playing, though it may be waiting for a download.
     public private(set) var isPlaying = false
     public private(set) var problem: String?
+    /// Keeps the queue topped up with tracks picked at random.
+    public private(set) var isRandom = false
 
     public var isWaiting: Bool { isPlaying && current == nil && !queue.isEmpty }
 
+    /// Picks this many tracks at random, none of them from the keys given.
+    @ObservationIgnored public var pick: (Int, Set<String>) -> [Track] = { _, _ in [] }
     /// Told when what is playing, or whether it is, changes.
     @ObservationIgnored public var onChange: () -> Void = {}
     /// Told of each track as it starts, and again once enough of it has been heard to count.
@@ -40,6 +46,10 @@ public final class Player {
     private static let followAhead = 2.0
     private static let step = 0.02
     private static let prefetch = 3
+    /// Further ahead when playing at random, which is for long drives through places with no signal.
+    private static let randomAhead = 10
+    /// How many tracks go by before random play may pick one again.
+    private static let remembered = 500
 
     private let log = Logger(subsystem: "name.ryall.segue", category: "player")
     private let library: Library
@@ -62,6 +72,7 @@ public final class Player {
     /// Why the last track to be dropped was, while that is still news.
     @ObservationIgnored private var dropped: String?
     @ObservationIgnored private var engineStarted: UInt64 = 0
+    @ObservationIgnored private var recent: [String] = []
     @ObservationIgnored private var files: [UUID: URL] = [:]
     @ObservationIgnored private var fetching: Task<Void, Never>?
     @ObservationIgnored private var ticking: Task<Void, Never>?
@@ -82,7 +93,9 @@ public final class Player {
 
     public func add(_ tracks: [Track]) {
         let wasIdle = current == nil && queue.isEmpty
-        queue += tracks.filter(\.isPlayable).map { Item(track: $0) }
+        let index = (queue.lastIndex { !$0.isRandom } ?? -1) + 1
+        if index == 0 { cancelFollow() }
+        queue.insert(contentsOf: tracks.filter(\.isPlayable).map { Item(track: $0) }, at: index)
         if wasIdle && !queue.isEmpty { play() } else { fill() }
     }
 
@@ -91,6 +104,22 @@ public final class Player {
         cancelFollow()
         queue.insert(Item(track: track), at: 0)
         if current == nil { play() } else { fill() }
+    }
+
+    /// Turning it off leaves what is playing, and whatever was asked for.
+    public func playRandom(_ on: Bool) {
+        guard on != isRandom else { return }
+        isRandom = on
+        if on {
+            fill()
+            if current == nil, queue.isEmpty { isRandom = false }
+            play()
+        } else {
+            cancelFollow()
+            for item in queue where item.isRandom { files[item.id] = nil }
+            queue.removeAll(where: \.isRandom)
+            if current == nil, queue.isEmpty { finishQueue() }
+        }
     }
 
     public func remove(at offsets: IndexSet) {
@@ -278,6 +307,7 @@ public final class Player {
         files[item.id] = nil
         current = item
         cues = loaded
+        recent = (recent + [item.track.key]).suffix(Player.remembered)
         position = loaded.start
         duration = loaded.finish
         unheard = needed(loaded.length)
@@ -296,6 +326,7 @@ public final class Player {
         engine.stop()
         current = nil
         isPlaying = false
+        isRandom = false
         position = 0
         duration = 0
         onChange()
@@ -354,12 +385,19 @@ public final class Player {
 
     // MARK: Fetching
 
+    private func topUp() {
+        guard isRandom, queue.count < Player.randomAhead else { return }
+        let known = Set(recent + queue.map(\.track.key))
+        queue += pick(Player.randomAhead - queue.count, known).filter(\.isPlayable).map { Item(track: $0, isRandom: true) }
+    }
+
     /// Keeps the next few tracks on disk, one download at a time and in order.
     private func fill() {
+        topUp()
         guard fetching == nil else { return }
         fetching = Task { [weak self] in
             var wait = 2.0
-            while let self, let item = self.queue.prefix(Player.prefetch).first(where: { self.files[$0.id] == nil }) {
+            while let self, let item = self.queue.prefix(self.isRandom ? Player.randomAhead : Player.prefetch).first(where: { self.files[$0.id] == nil }) {
                 do {
                     let file = try await self.fetch(item.track)
                     if self.queue.contains(item) { self.files[item.id] = file }

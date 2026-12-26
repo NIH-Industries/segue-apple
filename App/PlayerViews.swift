@@ -85,11 +85,19 @@ struct QueueView: View {
                         TransportButtons().buttonStyle(.borderless).frame(maxWidth: .infinity)
                     }
                 }
-                Section("Up next") {
+                Section {
                     ForEach(player.queue) { TrackRow(track: $0.track) }
                         .onDelete { player.remove(at: $0) }
                         .onMove { player.move(from: $0, to: $1) }
                     if player.queue.isEmpty { Text("Nothing queued").foregroundStyle(.secondary) }
+                } header: {
+                    HStack {
+                        Text("Up next")
+                        Spacer()
+                        RandomToggle().labelStyle(.iconOnly)
+                    }
+                } footer: {
+                    if player.isRandom { Text("Playing at random. Anything you queue goes ahead of it.") }
                 }
             }
             .navigationTitle("Queue")
@@ -127,7 +135,7 @@ struct SettingsView: View {
                     if let problem = model.updateProblem { Text(problem).foregroundStyle(.red) }
                 }
                 Section {
-                    Picker("Show in search", selection: $leastQuality) {
+                    Picker("Search and random play", selection: $leastQuality) {
                         Text("Everything").tag(0)
                         Text("160k and better").tag(160)
                         Text("192k and better").tag(192)

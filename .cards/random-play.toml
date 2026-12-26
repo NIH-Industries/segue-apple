@@ -1,0 +1,13 @@
+name = "Random play"
+status = "inprogress"
+owner = "claudia"
+description = """
+Play the whole collection at random without end, for long drives and for not feeling like anything in particular.
+
+- Built 2026-12-26. Whatever is queued by hand goes ahead of the random tracks, and turning it off leaves those alone
+- Goes by the quality chosen in settings, and doesn't pick any of the last 500 again
+- Downloads ten tracks ahead rather than three, to last through places with no signal
+- Not tried on a real drive yet"""
+created_at = "2026-12-26T05:53:24.344670Z"
+updated_at = "2026-12-26T05:53:24.344670Z"
+tags = ["player"]

@@ -10,4 +10,5 @@
 - Show how good each track sounds, and hide poor ones from search
 - Fetch the library and covers from the bucket, and newer ones when they are published
 - Scrobble to Last.fm, keeping what's played with no signal to send later
+- Play the whole collection at random, for as long as you like
 - Have an icon

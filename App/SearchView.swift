@@ -33,8 +33,16 @@ struct SearchView: View {
                     NoLibraryView { showingSettings = true }
                 } else if tracks.isEmpty {
                     if text.isEmpty {
-                        ContentUnavailableView("Search for something", systemImage: "music.note",
-                                               description: Text("Tap a track to queue it, or hold it for the album."))
+                        ContentUnavailableView {
+                            Label("Search for something", systemImage: "music.note")
+                        } description: {
+                            Text("Tap a track to queue it, or hold it for the album.")
+                        } actions: {
+                            if !player.isRandom {
+                                Button("Play anything", systemImage: "shuffle") { player.playRandom(true) }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                        }
                     } else {
                         ContentUnavailableView.search(text: text)
                     }
@@ -44,7 +52,12 @@ struct SearchView: View {
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Artist, album or title")
             .autocorrectionDisabled()
             .toolbar {
-                Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                if model.installed != nil {
+                    ToolbarItem(placement: .topBarLeading) { RandomToggle() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 NowPlayingBar { showingQueue = true }
@@ -83,6 +96,16 @@ struct SearchView: View {
 
     private func queueAlbum(of track: Track) {
         do { player.add(try model.library.album(of: track)) } catch { problem = error.localizedDescription }
+    }
+}
+
+struct RandomToggle: View {
+    @Environment(Player.self) private var player
+
+    var body: some View {
+        Toggle("Random play", systemImage: "shuffle",
+               isOn: Binding(get: { player.isRandom }, set: { player.playRandom($0) }))
+            .toggleStyle(.button)
     }
 }
 

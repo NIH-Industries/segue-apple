@@ -51,6 +51,23 @@ func makeDatabase(at url: URL, _ sql: String) throws {
         INSERT INTO loudness VALUES ('k', -9.5, -0.1);
         """)
 
+    @Test func picksAtRandomOnlyWhatCanBePlayedAndHasntBeen() throws {
+        #expect(Set(try library.random(5).map(\.id)) == [1, 2])
+        #expect(try library.random(1).count == 1)
+        #expect(try library.random(5, except: ["A/ABBA/Waterloo/01 Waterloo.mp3"]).map(\.id) == [1])
+        #expect(try Library().random(5).isEmpty)
+    }
+
+    @Test func leavesPoorTracksOutOfRandomPlay() throws {
+        let library = try makeLibrary("""
+            INSERT INTO tracks VALUES (1, 'a.mp3', 'a', '', '', '', 1, 1, 1), (2, 'b.mp3', 'b', '', '', '', 1, 1, 1),
+              (3, 'c.mp3', 'c', '', '', '', 1, 1, 1);
+            CREATE TABLE quality (key TEXT, kbps INTEGER);
+            INSERT INTO quality VALUES ('a.mp3', 128), ('b.mp3', 320);
+            """)
+        #expect(Set(try library.random(5, atLeast: 192).map(\.id)) == [2, 3])
+    }
+
     @Test func findsWordsByTheirStartWithOrWithoutAccents() throws {
         #expect(try library.search("abb mañ").map(\.id) == [1])
         #expect(try library.search("manana").map(\.id) == [1])

@@ -28,6 +28,12 @@ The app fetches the library and covers from the bucket, where segue puts them:
 
 It looks for a newer one whenever it's opened, and carries on with the one it has when there's no signal.
 
+## Random play
+
+The shuffle button plays the whole collection at random until it's turned off, leaving out what sounds worse than the
+quality chosen in settings. Anything queued by hand goes ahead of the random tracks. It downloads ten tracks ahead
+rather than three, to last through places with no signal.
+
 ## Scrobbling
 
 Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. A track counts
@@ -43,6 +49,7 @@ build these environment variables are read at launch:
 | --- | --- |
 | `SEGUE_B2_API` | where to sign in, `http://localhost:8799` for the fake |
 | `SEGUE_QUEUE` | words to search for, queueing the first five tracks found |
+| `SEGUE_RANDOM` | starts playing at random |
 | `SEGUE_SEARCH` | words to start with in the search box |
 | `SEGUE_SHOW_QUEUE` | starts with the queue open |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |

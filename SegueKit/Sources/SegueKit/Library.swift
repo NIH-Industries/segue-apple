@@ -97,6 +97,16 @@ public final class Library: @unchecked Sendable {
             """, [folder + "/"])
     }
 
+    /// Any tracks at all that can be played, other than those with the keys given.
+    public func random(_ count: Int, atLeast kbps: Int = 0, except keys: Set<String> = []) throws -> [Track] {
+        // More than are needed, to make up for those that are then left out.
+        let found = try tracks("""
+            SELECT tracks.*, \(kbpsColumn) FROM tracks \(qualityJoin)
+            WHERE \(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?1 ORDER BY random() LIMIT ?2
+            """, [kbps, count * 2 + keys.count])
+        return Array(found.filter { $0.isPlayable && !keys.contains($0.key) }.prefix(count))
+    }
+
     private var kbpsColumn: String { hasQuality ? "quality.kbps" : "NULL" }
     private var qualityJoin: String { hasQuality ? "LEFT JOIN quality ON quality.key = tracks.key" : "" }
 

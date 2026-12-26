@@ -158,6 +158,41 @@ import Testing
         player.pause()
     }
 
+    @Test func playsAtRandomWithoutEndUntilItIsTurnedOff() async throws {
+        let file = try Self.tone(0.5, seconds: 10)
+        let player = Player(library: try makeLibrary(), muted: true) { _ in file }
+        var picked = 0
+        var known: Set<String> = []
+        player.pick = { count, keys in
+            known = keys
+            return (0..<count).map { _ in picked += 1; return self.track("random\(picked).wav", 10) }
+        }
+        player.playRandom(true)
+        #expect(player.isRandom && player.isPlaying)
+        try await until { player.current?.track.key == "random1.wav" }
+        #expect(player.queue.count == 10)
+        #expect(known.contains("random1.wav") && known.contains("random2.wav"))
+
+        // What is asked for goes ahead, in the order it was asked for.
+        player.add([track("a.wav", 10)])
+        player.add([track("b.wav", 10)])
+        #expect(player.queue.prefix(3).map(\.track.key) == ["a.wav", "b.wav", "random2.wav"])
+        try await Task.sleep(for: .milliseconds(200))
+        player.skip()
+        try await until { player.current?.track.key == "a.wav" }
+
+        player.playRandom(false)
+        #expect(player.queue.map(\.track.key) == ["b.wav"])
+        #expect(player.current?.track.key == "a.wav" && player.isPlaying)
+        player.pause()
+    }
+
+    @Test func randomPlayStaysOffWithNothingToPick() async throws {
+        let player = Player(library: Library(), muted: true) { _ in throw B2Error.notFound("") }
+        player.playRandom(true)
+        #expect(!player.isRandom && !player.isPlaying)
+    }
+
     @Test func countsATrackOnceHalfOfItHasBeenHeard() async throws {
         let library = try makeLibrary("INSERT INTO cues VALUES ('a.wav', 'cue_in', 'detected', 29);")
         let file = try Self.tone(0.5, seconds: 60)
