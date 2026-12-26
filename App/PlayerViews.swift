@@ -172,6 +172,7 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
+        .approvesLastFM(for: model.scrobbler)
     }
 
     private func save() async {

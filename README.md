@@ -36,7 +36,8 @@ rather than three, to last through places with no signal.
 
 ## Scrobbling
 
-Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. A track counts
+Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. They are
+checked before you are asked to sign in. A track counts
 once half of it, or four minutes, has been heard. Anything played with no signal is sent later.
 
 ## Trying it without a key

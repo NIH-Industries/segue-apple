@@ -42,6 +42,22 @@ public struct LastFM: Sendable {
         self.send = send
     }
 
+    /// Whether the keys are right, going by what is wrong with a token that was
+    /// never given out: only if they are does Last.fm get as far as looking at
+    /// it. Asking for a token would only show that the api key exists.
+    public func check() async throws {
+        do {
+            _ = try await session(for: String(repeating: "x", count: 32))
+        } catch let failure as Failure {
+            switch failure.code {
+            case 4, 14, 15: return
+            case 10: throw Failure(code: 10, message: "that API key isn't one of theirs")
+            case 13: throw Failure(code: 13, message: "the API key is right, but the shared secret isn't")
+            default: throw failure
+            }
+        }
+    }
+
     /// The first step of signing in: a token to be approved at `approval`.
     public func token() async throws -> String {
         struct Answer: Decodable { let token: String }

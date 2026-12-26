@@ -12,5 +12,6 @@
 - Scrobble to Last.fm, keeping what's played with no signal to send later
 - Play the whole collection at random, for as long as you like
 - Show what is playing beside the search on an iPad
+- Keep Last.fm's page open the first time you sign in, and check the key and secret before offering to
 - Carry on into a track with a different sample rate, or in mono, rather than crashing
 - Have an icon

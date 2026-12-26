@@ -56,6 +56,18 @@ import Testing
         await #expect(throws: LastFM.Failure.self) { try await lastFM.session(for: token) }
     }
 
+    @Test func tellsAWrongSecretFromAWrongKey() async throws {
+        let server = Server([#"{"error":4,"message":"Unauthorized Token - This token has not been issued"}"#,
+                             #"{"error":13,"message":"Invalid method signature supplied"}"#,
+                             #"{"error":10,"message":"Invalid API key"}"#, #"{"error":11,"message":"Service offline"}"#])
+        let lastFM = lastFM(server)
+        try await lastFM.check()
+        for said in ["shared secret", "API key isn't", "Service offline"] {
+            let failure = await #expect(throws: LastFM.Failure.self) { try await lastFM.check() }
+            #expect(failure?.message.contains(said) == true)
+        }
+    }
+
     @Test func sendsWhatIsWaitingInBatches() async throws {
         let server = Server([])
         let (queue, _) = try queue()

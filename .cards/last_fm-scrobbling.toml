@@ -17,8 +17,10 @@ Scrobble what the phone plays, to the same Last.fm account as segue does.
 
 - Built 2026-12-26. Signs in with a token approved on Last.fm's page, as segue does, with the keys and session in the keychain
 - What has been heard goes by time spent playing, so seeking and skipping don't count. Scrobbles wait on disk until they are sent
-- Not tried against the real Last.fm yet, only a stand-in: that needs signing in on the phone"""
+- Not tried against the real Last.fm yet, only a stand-in: that needs signing in on the phone
+
+- 2026-12-26: the sign in page closed at once the first time, as it hung off rows that changed when the key was saved. It now belongs to the whole settings screen, and the key and secret are checked before sign in is offered"""
 created_at = "2026-12-26T05:19:16.228870Z"
-updated_at = "2026-12-26T05:35:34.882465Z"
+updated_at = "2026-12-26T09:10:43.058328Z"
 tags = ["lastfm"]
 priority = "medium"

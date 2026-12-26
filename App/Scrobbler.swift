@@ -25,6 +25,11 @@ final class Scrobbler {
         fileprivate let lastFM: LastFM
     }
 
+    /// Set while Last.fm's page is to be shown.
+    var approval: Approval?
+    /// Outlasts the page, which has cleared its own by the time it says it has gone.
+    private var approving: Approval?
+
     private static let off = "scrobblingOff"
     private var lastFM: LastFM?
     private let queue: ScrobbleQueue
@@ -38,24 +43,39 @@ final class Scrobbler {
         player.onListened = { [weak self] in self?.listened(to: $0, at: $1) }
     }
 
-    func beginSignIn(_ keys: LastFM.Keys) async -> Approval? {
+    /// Only kept once Last.fm has said they are right.
+    func use(_ keys: LastFM.Keys) async -> Bool {
         let lastFM = LastFM(keys: keys)
         do {
-            let token = try await lastFM.token()
+            try await lastFM.check()
             try Keychain.save(keys, as: .lastFMKeys)
             self.lastFM = lastFM
             problem = nil
-            return Approval(id: token, url: lastFM.approval(of: token), lastFM: lastFM)
+            return true
         } catch {
             problem = error.localizedDescription
-            return nil
+            return false
+        }
+    }
+
+    func beginSignIn() async {
+        guard let lastFM else { return }
+        do {
+            let token = try await lastFM.token()
+            problem = nil
+            approving = Approval(id: token, url: lastFM.approval(of: token), lastFM: lastFM)
+            approval = approving
+        } catch {
+            problem = error.localizedDescription
         }
     }
 
     /// Once Last.fm's page has been closed, whether or not it was approved there.
-    func finishSignIn(_ approval: Approval) async {
+    func finishSignIn() async {
+        guard let approved = approving else { return }
+        approving = nil
         do {
-            let found = try await approval.lastFM.session(for: approval.id)
+            let found = try await approved.lastFM.session(for: approved.id)
             try Keychain.save(found, as: .lastFMSession)
             session = found
             problem = nil
@@ -70,12 +90,8 @@ final class Scrobbler {
         session = nil
     }
 
-    /// The keys from last time, so signing in again doesn't mean finding them again.
+    /// Kept after signing out, so signing in again doesn't mean finding them again.
     var hasKeys: Bool { lastFM != nil }
-    func beginSignInAgain() async -> Approval? {
-        guard let keys = Keychain.load(.lastFMKeys) as LastFM.Keys? else { return nil }
-        return await beginSignIn(keys)
-    }
 
     /// Sends whatever is waiting.
     func send() {
@@ -114,9 +130,7 @@ struct ScrobblingSection: View {
     @State private var apiKey = ""
     @State private var secret = ""
     @State private var isBusy = false
-    @State private var approval: Scrobbler.Approval?
-    /// Outlasts the sheet, which has cleared its own by the time it says it has gone.
-    @State private var approving: Scrobbler.Approval?
+    @State private var isChanging = false
 
     var body: some View {
         @Bindable var scrobbler = scrobbler
@@ -127,15 +141,16 @@ struct ScrobblingSection: View {
                 if scrobbler.waiting > 0 { LabeledContent("Waiting to be sent", value: scrobbler.waiting.formatted()) }
                 Button("Sign out", role: .destructive) { scrobbler.signOut() }
             } else if scrobbler.hasKeys {
-                Button("Sign in") { signIn { await scrobbler.beginSignInAgain() } }.disabled(isBusy)
+                Button("Sign in") { busily { await scrobbler.beginSignIn() } }.disabled(isBusy)
+                Button(isChanging ? "Keep the saved key" : "Use another key") { isChanging.toggle() }.disabled(isBusy)
             }
-            if scrobbler.session == nil {
+            if scrobbler.session == nil, !scrobbler.hasKeys || isChanging {
                 TextField("API key", text: $apiKey)
                 SecureField("Shared secret", text: $secret)
-                Button(scrobbler.hasKeys ? "Sign in with this key" : "Sign in") {
+                Button(isBusy ? "Checking…" : "Check and save") {
                     let trim = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
                     let keys = LastFM.Keys(apiKey: trim(apiKey), secret: trim(secret))
-                    signIn { await scrobbler.beginSignIn(keys) }
+                    busily { if await scrobbler.use(keys) { (apiKey, secret, isChanging) = ("", "", false) } }
                 }
                 .disabled(isBusy || apiKey.isEmpty || secret.isEmpty)
             }
@@ -145,29 +160,32 @@ struct ScrobblingSection: View {
             if let problem = scrobbler.problem {
                 Text(problem).foregroundStyle(.red)
             } else if scrobbler.session == nil {
-                Text("Allow access on the page that opens, then close it.")
+                Text(scrobbler.hasKeys ? "Your key is saved. Sign in, allow access on the page that opens, then close it."
+                    : "Enter the key and secret of a Last.fm API account.")
             }
         }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .sheet(item: $approval) {
-            guard let approved = approving else { return }
-            approving = nil
-            Task {
-                await scrobbler.finishSignIn(approved)
-                if scrobbler.session != nil { (apiKey, secret) = ("", "") }
-            }
-        } content: { approval in
-            SafariView(url: approval.url).ignoresSafeArea()
-        }
     }
 
-    private func signIn(_ begin: @escaping () async -> Scrobbler.Approval?) {
+    private func busily(_ work: @escaping () async -> Void) {
         isBusy = true
         Task {
-            approving = await begin()
-            approval = approving
+            await work()
             isBusy = false
+        }
+    }
+}
+
+extension View {
+    /// Shows Last.fm's page. Not for the section itself, whose rows change as
+    /// signing in gets under way and would take the page away with them.
+    func approvesLastFM(for scrobbler: Scrobbler) -> some View {
+        @Bindable var scrobbler = scrobbler
+        return sheet(item: $scrobbler.approval) {
+            Task { await scrobbler.finishSignIn() }
+        } content: { approval in
+            SafariView(url: approval.url).ignoresSafeArea()
         }
     }
 }
