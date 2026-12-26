@@ -1,0 +1,141 @@
+import SegueKit
+import SwiftUI
+
+struct NowPlayingBar: View {
+    @Environment(Player.self) private var player
+    let open: () -> Void
+
+    var body: some View {
+        if player.current != nil || !player.queue.isEmpty || player.problem != nil {
+            VStack(spacing: 8) {
+                if let problem = player.problem {
+                    Text(problem).font(.footnote).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(spacing: 16) {
+                    Button(action: open) {
+                        VStack(alignment: .leading) {
+                            Text(player.current?.track.title ?? (player.isWaiting ? "Fetching…" : "Nothing playing")).lineLimit(1)
+                            Text(player.current?.track.artist ?? player.queue.first?.track.title ?? "")
+                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the queue")
+                    TransportButtons()
+                }
+                if player.current != nil {
+                    ProgressView(value: min(player.position, player.duration), total: max(player.duration, 1))
+                }
+            }
+            .padding()
+            .background(.bar)
+        }
+    }
+}
+
+struct TransportButtons: View {
+    @Environment(Player.self) private var player
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
+                .frame(width: 44, height: 44)
+            Button("Skip", systemImage: "forward.fill") { player.skip() }
+                .frame(width: 44, height: 44)
+        }
+        .labelStyle(.iconOnly)
+        .font(.title2)
+    }
+}
+
+struct QueueView: View {
+    @Environment(Player.self) private var player
+    @Environment(\.dismiss) private var dismiss
+    @State private var scrubbing: Double?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let track = player.current?.track {
+                    Section("Playing") {
+                        TrackRow(track: track)
+                        Slider(value: Binding(get: { scrubbing ?? min(player.position, player.duration) }, set: { scrubbing = $0 }),
+                               in: 0...max(player.duration, 1)) {
+                            Text("Position")
+                        } minimumValueLabel: {
+                            Text(clock(scrubbing ?? player.position)).monospacedDigit()
+                        } maximumValueLabel: {
+                            Text(clock(player.duration)).monospacedDigit()
+                        } onEditingChanged: { editing in
+                            if !editing, let position = scrubbing {
+                                player.seek(to: position)
+                                scrubbing = nil
+                            }
+                        }
+                        .font(.footnote)
+                        TransportButtons().buttonStyle(.borderless).frame(maxWidth: .infinity)
+                    }
+                }
+                Section("Up next") {
+                    ForEach(player.queue) { TrackRow(track: $0.track) }
+                        .onDelete { player.remove(at: $0) }
+                        .onMove { player.move(from: $0, to: $1) }
+                    if player.queue.isEmpty { Text("Nothing queued").foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle("Queue")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { EditButton() }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(Model.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var keyID = ""
+    @State private var applicationKey = ""
+    @State private var checking = false
+    @State private var result: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Key ID", text: $keyID)
+                    SecureField("Application key", text: $applicationKey)
+                    Button(checking ? "Checking…" : "Save") { Task { await save() } }
+                        .disabled(checking || keyID.isEmpty || applicationKey.isEmpty)
+                } header: {
+                    Text("Backblaze")
+                } footer: {
+                    Text(result ?? (model.credentials == nil ? "Use a read-only key restricted to the music bucket."
+                        : "A key is saved. Enter another to replace it."))
+                }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private func save() async {
+        checking = true
+        defer { checking = false }
+        do {
+            let trim = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            let bucket = try await model.use(B2Credentials(keyID: trim(keyID), applicationKey: trim(applicationKey)))
+            (keyID, applicationKey) = ("", "")
+            result = "Connected to \(bucket)."
+        } catch {
+            result = error.localizedDescription
+        }
+    }
+}

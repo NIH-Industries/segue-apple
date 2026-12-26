@@ -1,0 +1,35 @@
+name: Segue
+options:
+  bundleIdPrefix: name.ryall
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  SegueKit:
+    path: SegueKit
+targets:
+  Segue:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: SegueKit
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Segue
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: KP8KF4FKHT

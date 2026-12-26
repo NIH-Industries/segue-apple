@@ -1,0 +1,119 @@
+import Foundation
+import SQLite3
+
+/// Reads a snapshot of segue's library.db. Never writes to it.
+public final class Library: @unchecked Sendable {
+    public struct Failure: Error, LocalizedError {
+        let message: String
+        public var errorDescription: String? { message }
+    }
+
+    private var db: OpaquePointer?
+    private let lock = NSLock()
+
+    public init(url: URL) throws {
+        // Immutable, since a snapshot in the app bundle can't have a journal beside it.
+        let status = sqlite3_open_v2(url.absoluteString + "?immutable=1", &db,
+                                     SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
+        guard status == SQLITE_OK else {
+            sqlite3_close(db)
+            throw Failure(message: "can't open the library at \(url.lastPathComponent)")
+        }
+    }
+
+    deinit { sqlite3_close(db) }
+
+    public func search(_ text: String, limit: Int = 200) throws -> [Track] {
+        let terms = Library.terms(text)
+        if terms.isEmpty { return [] }
+        return try tracks("""
+            SELECT tracks.* FROM search JOIN tracks ON tracks.id = search.rowid
+            WHERE search MATCH ?1 ORDER BY rank LIMIT ?2
+            """, [terms, limit])
+    }
+
+    /// Everything in the same directory, in running order.
+    public func album(of track: Track) throws -> [Track] {
+        let folder = (track.key as NSString).deletingLastPathComponent
+        if folder.isEmpty { return [track] }
+        return try tracks("SELECT * FROM tracks WHERE substr(key, 1, length(?1)) = ?1 ORDER BY key", [folder + "/"])
+    }
+
+    /// The track's marks, a hand-set one taking the place of a detected one.
+    public func cues(for track: Track) throws -> Cues {
+        var cues = Cues(length: track.length)
+        try query("SELECT name, seconds FROM cues WHERE key = ?1 ORDER BY source = 'manual'", [track.key]) { row in
+            let seconds = sqlite3_column_double(row, 1)
+            switch Library.text(row, 0) {
+            case "cue_in": cues.cueIn = seconds
+            case "segue": cues.next = seconds
+            case "cue_out": cues.cueOut = seconds
+            default: break
+            }
+        }
+        return cues
+    }
+
+    public func loudness(for track: Track) throws -> Loudness? {
+        var found: Loudness?
+        try query("SELECT lufs, peak FROM loudness WHERE key = ?1", [track.key]) { row in
+            found = Loudness(lufs: sqlite3_column_double(row, 0), peak: sqlite3_column_double(row, 1))
+        }
+        return found
+    }
+
+    /// Words only, quoted so none is read as fts5 syntax, and every one a prefix.
+    static func terms(_ text: String) -> String {
+        text.precomposedStringWithCanonicalMapping
+            .split { !($0.isLetter || $0.isNumber) }
+            .map { "\"\($0)\"*" }.joined(separator: " ")
+    }
+
+    private func tracks(_ sql: String, _ values: [Any]) throws -> [Track] {
+        var found: [Track] = []
+        try query(sql, values) { row in
+            var columns: [String: Int32] = [:]
+            for index in 0..<sqlite3_column_count(row) {
+                columns[String(cString: sqlite3_column_name(row, index))] = index
+            }
+            func text(_ name: String) -> String { columns[name].map { Library.text(row, $0) } ?? "" }
+            func int(_ name: String) -> Int64 { columns[name].map { sqlite3_column_int64(row, $0) } ?? 0 }
+            let key = text("key")
+            let title = text("title")
+            found.append(Track(id: int("id"), key: key,
+                               title: title.isEmpty ? (key as NSString).lastPathComponent : title,
+                               artist: text("artist"), album: text("album"),
+                               length: Double(int("length")), size: int("size"), mtime: int("mtime")))
+        }
+        return found
+    }
+
+    private static func text(_ row: OpaquePointer, _ column: Int32) -> String {
+        sqlite3_column_text(row, column).map { String(cString: $0) } ?? ""
+    }
+
+    private func query(_ sql: String, _ values: [Any], _ each: (OpaquePointer) -> Void) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { throw failure() }
+        defer { sqlite3_finalize(statement) }
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        for (index, value) in values.enumerated() {
+            if let number = value as? Int {
+                sqlite3_bind_int64(statement, Int32(index + 1), Int64(number))
+            } else {
+                sqlite3_bind_text(statement, Int32(index + 1), "\(value)", -1, transient)
+            }
+        }
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW: each(statement)
+            case SQLITE_DONE: return
+            default: throw failure()
+            }
+        }
+    }
+
+    private func failure() -> Failure { Failure(message: String(cString: sqlite3_errmsg(db))) }
+}

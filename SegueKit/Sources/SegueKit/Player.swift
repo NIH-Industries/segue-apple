@@ -1,0 +1,440 @@
+import AVFoundation
+import Observation
+import os
+
+/// Plays the queue, crossfading or cutting from one track to the next as
+/// their cues say.
+@MainActor
+@Observable
+public final class Player {
+    public struct Item: Identifiable, Equatable, Sendable {
+        public let id = UUID()
+        public let track: Track
+    }
+
+    public private(set) var current: Item?
+    public private(set) var queue: [Item] = []
+    public private(set) var position = 0.0
+    public private(set) var duration = 0.0
+    /// Meant to be playing, though it may be waiting for a download.
+    public private(set) var isPlaying = false
+    public private(set) var problem: String?
+
+    public var isWaiting: Bool { isPlaying && current == nil && !queue.isEmpty }
+
+    /// Told when what is playing, or whether it is, changes.
+    @ObservationIgnored public var onChange: () -> Void = {}
+
+    private struct Ramp {
+        let deck: Deck
+        let from: Float
+        let to: Float
+        let seconds: Double
+        var elapsed = 0.0
+    }
+
+    /// How far ahead of the end a cut is lined up.
+    private static let followAhead = 2.0
+    private static let step = 0.02
+    private static let prefetch = 3
+
+    private let log = Logger(subsystem: "name.ryall.segue", category: "player")
+    private let library: Library
+    private let fetch: @Sendable (Track) async throws -> URL
+    private let engine = AVAudioEngine()
+    /// Both decks meet here, ahead of the output's own volume.
+    @ObservationIgnored let master = AVAudioMixerNode()
+    @ObservationIgnored private var deck: Deck
+    @ObservationIgnored private var other: Deck
+    @ObservationIgnored private var cues = Cues(length: 0)
+    /// The next track, lined up on the other deck to start as this one stops.
+    @ObservationIgnored private var following: (item: Item, cues: Cues)?
+    @ObservationIgnored private var ramps: [Ramp] = []
+    /// The current track is to be started from `position` once audio is flowing.
+    @ObservationIgnored private var resuming = false
+    /// Why the last track to be dropped was, while that is still news.
+    @ObservationIgnored private var dropped: String?
+    @ObservationIgnored private var engineStarted: UInt64 = 0
+    @ObservationIgnored private var files: [UUID: URL] = [:]
+    @ObservationIgnored private var fetching: Task<Void, Never>?
+    @ObservationIgnored private var ticking: Task<Void, Never>?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    public init(library: Library, muted: Bool = false, fetch: @escaping @Sendable (Track) async throws -> URL) {
+        self.library = library
+        self.fetch = fetch
+        engine.attach(master)
+        deck = Deck(engine: engine, output: master)
+        other = Deck(engine: engine, output: master)
+        engine.connect(master, to: engine.mainMixerNode, format: nil)
+        if muted { engine.mainMixerNode.outputVolume = 0 }
+        observe()
+    }
+
+    // MARK: What can be asked of it
+
+    public func add(_ tracks: [Track]) {
+        let wasIdle = current == nil && queue.isEmpty
+        queue += tracks.filter(\.isPlayable).map { Item(track: $0) }
+        if wasIdle && !queue.isEmpty { play() } else { fill() }
+    }
+
+    public func playNext(_ track: Track) {
+        guard track.isPlayable else { return }
+        cancelFollow()
+        queue.insert(Item(track: track), at: 0)
+        if current == nil { play() } else { fill() }
+    }
+
+    public func remove(at offsets: IndexSet) {
+        cancelFollow()
+        for index in offsets.sorted(by: >) { files[queue.remove(at: index).id] = nil }
+        fill()
+    }
+
+    public func move(from offsets: IndexSet, to destination: Int) {
+        cancelFollow()
+        let moving = offsets.map { queue[$0] }
+        let target = destination - offsets.filter { $0 < destination }.count
+        for index in offsets.sorted(by: >) { queue.remove(at: index) }
+        queue.insert(contentsOf: moving, at: target)
+        fill()
+    }
+
+    public func play() {
+        guard !isPlaying, current != nil || !queue.isEmpty else { return }
+        guard startEngine() else { return }
+        isPlaying = true
+        resuming = current != nil
+        startTicking()
+        fill()
+        onChange()
+    }
+
+    public func pause() {
+        guard isPlaying else { return }
+        cancelFollow()
+        finishRamps()
+        if current != nil, !resuming { position = max(deck.position, cues.start) }
+        resuming = false
+        isPlaying = false
+        ticking?.cancel()
+        deck.silence()
+        engine.pause()
+        onChange()
+    }
+
+    public func toggle() { isPlaying ? pause() : play() }
+
+    public func seek(to seconds: Double) {
+        guard current != nil else { return }
+        cancelFollow()
+        finishRamps()
+        position = min(max(seconds, cues.start), cues.finish)
+        if isPlaying {
+            deck.silence()
+            resuming = true
+        }
+        onChange()
+    }
+
+    public func skip() {
+        cancelFollow()
+        guard let next = queue.first else { return finishQueue() }
+        finishRamps()
+        if isPlaying, isRendering, !resuming, current != nil, files[next.id] != nil {
+            crossfade(to: next, Cues.Fades(fadeIn: Cues.crossfade, fadeOut: Cues.crossfade))
+        } else {
+            // Nothing to fade up yet, so it starts once it has been fetched.
+            deck.stop()
+            resuming = false
+            current = nil
+            position = 0
+            duration = 0
+            if !isPlaying { play() }
+        }
+        onChange()
+    }
+
+    /// Has another go at whatever was refused, with a new key for instance.
+    public func retry() {
+        problem = nil
+        dropped = nil
+        fill()
+    }
+
+    // MARK: Getting from one track to the next
+
+    private func startTicking() {
+        ticking?.cancel()
+        ticking = Task { [weak self] in
+            var last = ContinuousClock.now
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Player.step))
+                guard !Task.isCancelled, let self else { return }
+                let now = ContinuousClock.now
+                self.tick((now - last) / .seconds(1))
+                last = now
+            }
+        }
+    }
+
+    private func tick(_ elapsed: Double) {
+        guard isPlaying, isRendering else { return }
+        moveRamps(elapsed)
+        guard current != nil else { return advance() }
+        if resuming {
+            resuming = false
+            deck.play(from: position, to: cues.finish)
+            return
+        }
+
+        let now = deck.position
+        // Only as often as anyone could read it, since the screen redraws for each.
+        if abs(now - position) >= 0.25 { position = now }
+
+        if let following {
+            if other.hasStarted || deck.finished { follow(following.item, following.cues) }
+            return
+        }
+        if deck.finished { return advance() }
+        guard ramps.isEmpty, let next = queue.first, files[next.id] != nil else { return }
+
+        if cues.isCut {
+            if cues.finish - now <= Player.followAhead { lineUp(next) }
+        } else if now >= cues.handover() {
+            crossfade(to: next, cues.fades(at: now))
+        }
+    }
+
+    /// Starts the next track from silence, if it's here yet.
+    private func advance() {
+        guard let next = queue.first else { return finishQueue() }
+        if current != nil {
+            current = nil
+            onChange()
+        }
+        guard let loaded = load(next, on: deck) else { return }
+        finishRamps()
+        deck.volume = 1
+        deck.play(from: loaded.start, to: loaded.finish)
+        started(next, loaded)
+        log.notice("started \(next.track.key, privacy: .public)")
+    }
+
+    private func crossfade(to next: Item, _ fades: Cues.Fades) {
+        guard let loaded = load(next, on: other) else { return }
+        swap(&deck, &other)
+        deck.volume = 0
+        deck.play(from: loaded.start, to: loaded.finish)
+        ramps = [Ramp(deck: other, from: other.volume, to: 0, seconds: fades.fadeOut),
+                 Ramp(deck: deck, from: 0, to: 1, seconds: fades.fadeIn)]
+        started(next, loaded)
+        log.notice("crossfaded in \(fades.fadeIn)s, out \(fades.fadeOut)s to \(next.track.key, privacy: .public)")
+    }
+
+    private func lineUp(_ next: Item) {
+        guard let when = deck.hostTime(of: cues.finish), let loaded = load(next, on: other) else { return }
+        other.volume = 1
+        other.play(from: loaded.start, to: loaded.finish, at: when)
+        following = (next, loaded)
+    }
+
+    private func follow(_ next: Item, _ loaded: Cues) {
+        following = nil
+        swap(&deck, &other)
+        // The old deck is left to play out its last few milliseconds, and is
+        // stopped when it is next loaded.
+        started(next, loaded)
+        log.notice("cut to \(next.track.key, privacy: .public)")
+    }
+
+    private func cancelFollow() {
+        guard following != nil else { return }
+        following = nil
+        other.stop()
+    }
+
+    private func started(_ item: Item, _ loaded: Cues) {
+        queue.removeAll { $0.id == item.id }
+        files[item.id] = nil
+        current = item
+        cues = loaded
+        position = loaded.start
+        duration = loaded.finish
+        fill()
+        onChange()
+    }
+
+    private func finishQueue() {
+        cancelFollow()
+        finishRamps()
+        ticking?.cancel()
+        resuming = false
+        deck.stop()
+        engine.stop()
+        current = nil
+        isPlaying = false
+        position = 0
+        duration = 0
+        onChange()
+    }
+
+    /// The cues as the file itself bears them out, or nil when the track isn't
+    /// here yet or won't open - in which case it's dropped.
+    private func load(_ item: Item, on deck: Deck) -> Cues? {
+        guard let file = files[item.id] else { return nil }
+        do {
+            let gain = try library.loudness(for: item.track)?.gain() ?? 0
+            var cues = try library.cues(for: item.track)
+            cues.fileLength = try deck.load(file, gain: gain)
+            return cues
+        } catch {
+            log.error("can't play \(item.track.key, privacy: .public): \(error)")
+            drop(item, because: "Couldn't play \(item.track.title)")
+            return nil
+        }
+    }
+
+    private func drop(_ item: Item, because why: String) {
+        queue.removeAll { $0.id == item.id }
+        files[item.id] = nil
+        problem = why
+        dropped = why
+        fill()
+        // Long enough to be read, since nothing can be done about it.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            guard let self, self.dropped == why else { return }
+            if self.problem == why { self.problem = nil }
+            self.dropped = nil
+        }
+    }
+
+    // MARK: Fades
+
+    private func moveRamps(_ elapsed: Double) {
+        guard !ramps.isEmpty else { return }
+        for index in ramps.indices {
+            ramps[index].elapsed += elapsed
+            let ramp = ramps[index]
+            let progress = Float(min(ramp.elapsed / ramp.seconds, 1))
+            ramp.deck.volume = ramp.from + (ramp.to - ramp.from) * progress
+        }
+        if ramps.allSatisfy({ $0.elapsed >= $0.seconds }) { finishRamps() }
+    }
+
+    private func finishRamps() {
+        guard !ramps.isEmpty else { return }
+        ramps = []
+        other.stop()
+        deck.volume = 1
+    }
+
+    // MARK: Fetching
+
+    /// Keeps the next few tracks on disk, one download at a time and in order.
+    private func fill() {
+        guard fetching == nil else { return }
+        fetching = Task { [weak self] in
+            var wait = 2.0
+            while let self, let item = self.queue.prefix(Player.prefetch).first(where: { self.files[$0.id] == nil }) {
+                do {
+                    let file = try await self.fetch(item.track)
+                    if self.queue.contains(item) { self.files[item.id] = file }
+                    self.problem = self.dropped
+                    wait = 2
+                } catch B2Error.notFound {
+                    self.drop(item, because: "\(item.track.title) isn't in the bucket")
+                } catch let error as B2Error where error.needsAttention {
+                    self.problem = error.localizedDescription
+                    break
+                } catch {
+                    // Out of signal, most likely - the queue is worth keeping for when it's back.
+                    self.log.error("fetching \(item.track.key, privacy: .public): \(error)")
+                    self.problem = "Can't reach Backblaze - trying again"
+                    try? await Task.sleep(for: .seconds(wait))
+                    wait = min(wait * 2, 30)
+                }
+            }
+            self?.fetching = nil
+        }
+    }
+
+    // MARK: The engine
+
+    private func startEngine() -> Bool {
+        do {
+            #if os(iOS)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            #endif
+            if !engine.isRunning {
+                engineStarted = mach_absolute_time()
+                try engine.start()
+            }
+            return true
+        } catch {
+            log.error("starting audio: \(error)")
+            problem = "Couldn't start audio: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    private func observe() {
+        let center = NotificationCenter.default
+        // The output's format changed under the engine, which stops it: carry
+        // on from the same place through whatever it is now.
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isPlaying, !self.engine.isRunning else { return }
+                self.pause()
+                self.play()
+            }
+        })
+        #if os(iOS)
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+            let options = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map(AVAudioSession.InterruptionOptions.init)
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if type == .began {
+                    self.interrupted = self.isPlaying
+                    self.pause()
+                } else if type == .ended {
+                    if self.interrupted, options?.contains(.shouldResume) == true { self.play() }
+                    self.interrupted = false
+                }
+            }
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
+            // Headphones pulled out: don't carry on through the speaker.
+            if reason == .oldDeviceUnavailable { MainActor.assumeIsolated { self?.pause() } }
+        })
+        #endif
+    }
+
+    @ObservationIgnored private var interrupted = false
+
+    /// Whether audio is really being pulled through. An engine that has only
+    /// just been started, or has stalled, raises an exception when a node is
+    /// told to play - one that swift can't catch.
+    private var isRendering: Bool {
+        guard engine.isRunning, let time = engine.outputNode.lastRenderTime, time.isHostTimeValid,
+              time.hostTime > engineStarted else { return false }
+        let now = mach_absolute_time()
+        return time.hostTime > now || AVAudioTime.seconds(forHostTime: now - time.hostTime) < 0.5
+    }
+}
+
+extension B2Error {
+    /// Nothing will change by asking again until someone does something.
+    var needsAttention: Bool {
+        switch self {
+        case .noCredentials, .badCredentials, .notRestricted, .refused: true
+        case .notFound, .status: false
+        }
+    }
+}

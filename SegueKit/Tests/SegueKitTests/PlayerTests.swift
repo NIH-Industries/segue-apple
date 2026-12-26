@@ -1,0 +1,162 @@
+import AVFoundation
+import Testing
+@testable import SegueKit
+
+/// These play for real, with the output muted, and look at what reached the mixer.
+@MainActor
+@Suite(.serialized) struct PlayerTests {
+    nonisolated static let rate = 44100.0
+
+    /// A steady tone, at a level that says which track is which.
+    static func tone(_ level: Float, seconds: Double, rate: Double = rate) throws -> URL {
+        let url = try temporaryDirectory().appending(path: "tone.wav")
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
+        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        let frames = AVAudioFrameCount(seconds * rate)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
+        buffer.frameLength = frames
+        for channel in 0..<2 {
+            for frame in 0..<Int(frames) {
+                buffer.floatChannelData![channel][frame] = level * Float(sin(2 * .pi * 1000 * Double(frame) / rate))
+            }
+        }
+        try file.write(from: buffer)
+        return url
+    }
+
+    final class Recording: @unchecked Sendable {
+        private let lock = NSLock()
+        private var samples: [Float] = []
+        var rate = 44100.0
+
+        func attach(to node: AVAudioNode) {
+            rate = node.outputFormat(forBus: 0).sampleRate
+            node.installTap(onBus: 0, bufferSize: 4096, format: nil) { buffer, _ in
+                let data = UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
+                self.lock.withLock { self.samples.append(contentsOf: data) }
+            }
+        }
+
+        /// The peak in each millisecond - a whole cycle of the tone - from the first sound.
+        var peaks: [Float] {
+            let all = lock.withLock { samples }
+            guard let first = all.firstIndex(where: { abs($0) > 0.01 }) else { return [] }
+            let size = Int(rate / 1000)
+            return stride(from: first, to: all.count - size, by: size).map { start in
+                all[start..<(start + size)].reduce(0) { max($0, abs($1)) }
+            }
+        }
+    }
+
+    func track(_ key: String, _ length: Double) -> Track { Track(id: 1, key: key, title: key, length: length) }
+
+    func until(_ seconds: Double = 12, _ done: () -> Bool) async throws {
+        let start = ContinuousClock.now
+        while !done(), ContinuousClock.now - start < .seconds(seconds) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(done())
+    }
+
+    @Test func cutsWithNoGapEvenBetweenSampleRates() async throws {
+        let library = try makeLibrary("""
+            INSERT INTO cues VALUES ('a.wav', 'segue', 'detected', 2.5), ('a.wav', 'cue_out', 'detected', 2.5),
+              ('b.wav', 'cue_in', 'detected', 0.5);
+            """)
+        let files = ["a.wav": try Self.tone(0.8, seconds: 3), "b.wav": try Self.tone(0.3, seconds: 2, rate: 48000)]
+        let player = Player(library: library, muted: true) { files[$0.key]! }
+        let recording = Recording()
+        recording.attach(to: player.master)
+        player.add([track("a.wav", 3), track("b.wav", 2)])
+        try await until { player.current?.track.key == "b.wav" }
+        try await until { !player.isPlaying }
+
+        let peaks = recording.peaks
+        let change = try #require(peaks.firstIndex { $0 < 0.6 })
+        #expect(abs(change - 2500) < 15)
+        // Never silent across the join, and never both at once.
+        #expect(peaks[(change - 50)..<(change + 50)].allSatisfy { $0 > 0.25 && $0 < 0.85 })
+        let end = try #require(peaks.lastIndex { $0 > 0.1 })
+        #expect(abs(end - 4000) < 30)
+    }
+
+    @Test func crossfadesEvenlyWhenThereAreNoMarks() async throws {
+        let files = ["a.wav": try Self.tone(0.5, seconds: 7), "b.wav": try Self.tone(0.5, seconds: 7)]
+        let player = Player(library: try makeLibrary(), muted: true) { files[$0.key]! }
+        let recording = Recording()
+        recording.attach(to: player.master)
+        player.add([track("a.wav", 7), track("b.wav", 7)])
+        try await until { player.current?.track.key == "b.wav" }
+        #expect(player.position < 0.5)
+        try await until { player.position > 5.5 }
+        player.pause()
+        let peaks = recording.peaks
+        try #require(peaks.count > 7000)
+        #expect(peaks[1000] > 0.45)
+        #expect(peaks.prefix(7000).allSatisfy { $0 < 1.0 })
+    }
+
+    @Test func evensOutLoudnessBothWays() async throws {
+        let library = try makeLibrary("INSERT INTO loudness VALUES ('a.wav', -22, -20), ('b.wav', -10, -1);")
+        for (key, level, expected) in [("a.wav", Float(0.1), Float(0.2)), ("b.wav", 0.8, 0.4)] {
+            let file = try Self.tone(level, seconds: 1)
+            let player = Player(library: library, muted: true) { _ in file }
+            let recording = Recording()
+            recording.attach(to: player.master)
+            player.add([track(key, 1)])
+            try await until { player.isPlaying && player.current != nil }
+            try await until { !player.isPlaying }
+            let heard = recording.peaks.dropFirst(300).prefix(400).max() ?? 0
+            #expect(abs(heard - expected) < 0.02)
+        }
+    }
+
+    @Test func pausesSeeksAndCarriesOnFromTheSamePlace() async throws {
+        let file = try Self.tone(0.5, seconds: 10)
+        let player = Player(library: try makeLibrary(), muted: true) { _ in file }
+        player.add([track("a.wav", 10)])
+        try await until { player.position > 0.5 }
+        player.pause()
+        let paused = player.position
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(player.position == paused)
+        player.play()
+        try await until { player.position > paused + 0.2 }
+        #expect(player.position < paused + 1)
+        player.seek(to: 9.5)
+        try await until { !player.isPlaying }
+        #expect(player.current == nil)
+    }
+
+    @Test func skipsAndStepsOverWhatIsMissingButKeepsTheRest() async throws {
+        let file = try Self.tone(0.5, seconds: 10)
+        let player = Player(library: try makeLibrary(), muted: true) { track in
+            if track.key == "gone.mp3" { throw B2Error.notFound(track.key) }
+            return file
+        }
+        player.add([track("a.wav", 10), track("gone.mp3", 10), track("no.wma", 10), track("b.wav", 10)])
+        try await until { player.current != nil && player.queue.count == 1 }
+        #expect(player.problem?.contains("gone.mp3") == true)
+        try await Task.sleep(for: .milliseconds(100))
+        player.skip()
+        try await until { player.current?.track.key == "b.wav" }
+        player.skip()
+        #expect(player.current == nil && !player.isPlaying)
+    }
+
+    @Test func keepsTheQueueWhenTheKeyIsRefusedAndPlaysOnceItIsnt() async throws {
+        let file = try Self.tone(0.5, seconds: 10)
+        let allowed = Flag()
+        let player = Player(library: try makeLibrary(), muted: true) { _ in
+            guard allowed.value else { throw B2Error.badCredentials }
+            return file
+        }
+        player.add([track("a.wav", 10)])
+        try await until { player.problem != nil }
+        #expect(player.isWaiting && player.queue.count == 1)
+        allowed.value = true
+        player.retry()
+        try await until { player.current != nil }
+        player.pause()
+    }
+
+    final class Flag: @unchecked Sendable { var value = false }
+}

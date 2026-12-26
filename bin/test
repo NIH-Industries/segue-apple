@@ -1,0 +1,15 @@
+#!/bin/sh
+# The player's tests listen to real playback, so each gets a process of its own
+# and they run side by side. Everything else is quick.
+cd "$(dirname "$0")/../SegueKit" || exit 1
+swift build --build-tests || exit 1
+logs="$(mktemp -d)"
+suites="CuesTests|LoudnessTests|LibraryTests|B2Tests|TrackCacheTests"
+players="$(grep -oE '@Test func [a-zA-Z]+' Tests/SegueKitTests/PlayerTests.swift | awk '{print $3}')"
+run() { swift test --skip-build --ignore-lock --filter "$1" > "$logs/$2" 2>&1 || echo "$2" >> "$logs/failed"; }
+run "$suites" rules &
+for name in $players; do run "PlayerTests/$name" "$name" & done
+wait
+grep -hE "✘|Terminating|Test run with|error:" "$logs"/* | sort | uniq -c
+[ ! -f "$logs/failed" ] || { echo "failed:"; cat "$logs/failed"; echo "logs in $logs"; exit 1; }
+echo "all passed"

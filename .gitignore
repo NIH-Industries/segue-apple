@@ -1,0 +1,8 @@
+/tmp/
+.DS_Store
+.build/
+DerivedData/
+*.xcodeproj/
+xcuserdata/
+# a snapshot of the real index, made by bin/snapshot
+/App/Resources/library.db*

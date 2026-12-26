@@ -1,0 +1,12 @@
+#!/bin/sh
+# Copies segue's index into the app. VACUUM INTO rather than cp, since the
+# index is in WAL mode and a copy of the file alone could be missing changes.
+set -e
+from="${1:-$HOME/.segue/library.db}"
+to="$(cd "$(dirname "$0")/.." && pwd)/App/Resources/library.db"
+[ -f "$from" ] || { echo "no library at $from" >&2; exit 1; }
+mkdir -p "$(dirname "$to")"
+rm -f "$to.new"
+sqlite3 -readonly "$from" "VACUUM INTO '$(printf %s "$to.new" | sed "s/'/''/g")'"
+mv "$to.new" "$to"
+echo "$(sqlite3 "$to" 'SELECT count(*) FROM tracks') tracks in $to"

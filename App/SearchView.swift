@@ -1,0 +1,91 @@
+import SegueKit
+import SwiftUI
+
+struct SearchView: View {
+    @Environment(Model.self) private var model
+    @Environment(Player.self) private var player
+    @State private var text = ""
+    @State private var tracks: [Track] = []
+    @State private var problem: String?
+    @State private var showingQueue = false
+    @State private var showingSettings = false
+
+    var body: some View {
+        NavigationStack {
+            List(tracks) { track in
+                Button { player.add([track]) } label: { TrackRow(track: track) }
+                    .disabled(!track.isPlayable)
+                    .swipeActions(edge: .leading) {
+                        Button("Next") { player.playNext(track) }.tint(.indigo)
+                    }
+                    .contextMenu {
+                        Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { player.playNext(track) }
+                        Button("Queue the album", systemImage: "square.stack") { queueAlbum(of: track) }
+                    }
+            }
+            .listStyle(.plain)
+            .overlay {
+                if let problem {
+                    ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(problem))
+                } else if tracks.isEmpty {
+                    if text.isEmpty {
+                        ContentUnavailableView("Search for something", systemImage: "music.note",
+                                               description: Text("Tap a track to queue it, or hold it for the album."))
+                    } else {
+                        ContentUnavailableView.search(text: text)
+                    }
+                }
+            }
+            .navigationTitle("Segue")
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Artist, album or title")
+            .autocorrectionDisabled()
+            .toolbar {
+                Button("Settings", systemImage: "gearshape") { showingSettings = true }
+            }
+            .safeAreaInset(edge: .bottom) {
+                NowPlayingBar { showingQueue = true }
+            }
+        }
+        .task(id: text) { await search() }
+        .sheet(isPresented: $showingQueue) { QueueView() }
+        .sheet(isPresented: $showingSettings) { SettingsView() }
+    }
+
+    private func search() async {
+        // Long enough to skip the searches for half typed words.
+        try? await Task.sleep(for: .milliseconds(150))
+        if Task.isCancelled { return }
+        let library = model.library, words = text
+        let found = await Task.detached { Result { try library.search(words) } }.value
+        if Task.isCancelled { return }
+        switch found {
+        case .success(let found): (tracks, problem) = (found, nil)
+        case .failure(let error): (tracks, problem) = ([], error.localizedDescription)
+        }
+    }
+
+    private func queueAlbum(of track: Track) {
+        do { player.add(try model.library.album(of: track)) } catch { problem = error.localizedDescription }
+    }
+}
+
+struct TrackRow: View {
+    let track: Track
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(track.title).lineLimit(1)
+                Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Text(clock(track.length)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .contentShape(.rect)
+    }
+}
+
+func clock(_ seconds: Double) -> String {
+    let whole = Int(max(seconds, 0))
+    return String(format: "%d:%02d", whole / 60, whole % 60)
+}
