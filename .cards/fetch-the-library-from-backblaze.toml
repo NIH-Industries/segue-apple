@@ -1,0 +1,21 @@
+name = "Fetch the library from Backblaze"
+status = "todo"
+description = """
+The library and covers are built into the app, so new music doesn't show until it's rebuilt and installed, and a renamed or moved file is looked for under its old name and dropped.
+
+## What it needs
+- A command that uploads snapshots of library.db and covers.db to the bucket
+- The app fetches them when they have changed, checks they open, and swaps them in without stopping the music
+- It carries on with the copy it has when there is no signal
+
+## Notes
+- The bucket mirrors the music drive, so an `rclone sync` from it would delete anything uploaded beside the music. Exclude the snapshots from the sync, or keep them on the drive as well
+- The app's key only reaches one bucket, so they have to be in the music bucket
+- Until then: scan, analyse, `segue covers`, `segue quality`, sync the music, `bin/snapshot`, build and install"""
+created_at = "2026-12-26T05:10:32.705276Z"
+updated_at = "2026-12-26T05:10:32.705276Z"
+tags = [
+    "backblaze",
+    "library",
+]
+priority = "medium"

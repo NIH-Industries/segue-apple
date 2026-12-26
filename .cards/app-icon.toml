@@ -1,0 +1,8 @@
+name = "App icon"
+status = "done"
+owner = "claudia"
+description = "Two joined notes, one colour turning into the other. Drawn by `bin/icon`."
+created_at = "2026-12-26T05:10:32.681541Z"
+updated_at = "2026-12-26T05:10:32.681541Z"
+tags = ["ui"]
+priority = "low"

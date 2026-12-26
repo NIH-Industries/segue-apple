@@ -1,0 +1,18 @@
+name = "Prototype player"
+status = "done"
+owner = "claudia"
+description = """
+Play the segue collection on a phone, straight from Backblaze.
+
+- Built 2026-12-26. Search, queue, lock screen controls. Whole tracks are downloaded, three ahead, into a 5GB cache, and played by two decks on an AVAudioEngine
+- Cues, transitions and loudness ported from segue
+- The Backblaze key has to be restricted to one bucket, and is kept in the keychain
+- AVAudioEngine raises an exception swift can't catch if a node plays before audio is flowing, so starting always waits for a render
+- Skips the 24 wma and ogg files, which iOS can't decode"""
+created_at = "2026-12-26T05:10:32.656745Z"
+updated_at = "2026-12-26T05:10:32.656745Z"
+tags = [
+    "audio",
+    "backblaze",
+]
+priority = "high"

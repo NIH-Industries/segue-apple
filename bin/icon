@@ -1,0 +1,41 @@
+#!/usr/bin/env swift
+// Draws the app's icon: two notes joined by a beam, one colour turning into the other.
+import AppKit
+
+let size = 1024.0
+let space = CGColorSpace(name: CGColorSpace.sRGB)!
+// No alpha, which an app icon may not have.
+let context = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+
+func color(_ hex: Int) -> CGColor {
+    CGColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1)
+}
+func gradient(_ colors: [Int], _ stops: [CGFloat], from: CGPoint, to: CGPoint) {
+    let gradient = CGGradient(colorsSpace: space, colors: colors.map(color) as CFArray, locations: stops)!
+    context.drawLinearGradient(gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+}
+
+gradient([0x3B1B6B, 0x120A2E], [0, 1], from: CGPoint(x: 0, y: size), to: CGPoint(x: size, y: 0))
+
+let notes = CGMutablePath()
+let stem = 52.0
+let heads = [CGPoint(x: 318, y: 292), CGPoint(x: 672, y: 356)]
+let stems = heads.map { $0.x + 118 - stem }
+let tops = [716.0, 780.0]
+for (index, head) in heads.enumerated() {
+    let tilt = CGAffineTransform(translationX: head.x, y: head.y).rotated(by: 0.35)
+    notes.addPath(CGPath(ellipseIn: CGRect(x: -124, y: -92, width: 248, height: 184), transform: nil), transform: tilt)
+    notes.addRect(CGRect(x: stems[index], y: head.y + 20, width: stem, height: tops[index] - head.y - 20))
+}
+let beam = CGMutablePath()
+beam.addLines(between: [CGPoint(x: stems[0], y: tops[0] + 20), CGPoint(x: stems[1] + stem, y: tops[1] + 29),
+                        CGPoint(x: stems[1] + stem, y: tops[1] - 105), CGPoint(x: stems[0], y: tops[0] - 114)])
+beam.closeSubpath()
+
+context.addPath(notes.union(beam))
+context.clip()
+gradient([0xFF4F9A, 0xFF4F9A, 0x35E0E6, 0x35E0E6], [0, 0.25, 0.75, 1], from: CGPoint(x: 194, y: 0), to: CGPoint(x: 800, y: 0))
+
+let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
+try png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))

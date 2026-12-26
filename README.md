@@ -11,6 +11,7 @@ Only a prototype so far: search, a queue, and playback.
 Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
     segue covers        # collects album art, with the music drive attached
+    segue quality       # measures how good each track sounds, likewise
     bin/snapshot        # copies the library and covers into the app
     xcodegen generate
     open Segue.xcodeproj

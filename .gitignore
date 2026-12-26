@@ -6,3 +6,5 @@ DerivedData/
 xcuserdata/
 # a snapshot of the real index, made by bin/snapshot
 /App/Resources/
+.cards/.logs/
+.cards/.claims/

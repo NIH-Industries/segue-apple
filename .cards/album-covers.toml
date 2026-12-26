@@ -1,0 +1,8 @@
+name = "Album covers"
+status = "done"
+owner = "claudia"
+description = "Covers in search, the queue, the now playing bar and the lock screen, from `segue covers`. Bundled with the app, so they show offline."
+created_at = "2026-12-26T05:10:32.669398Z"
+updated_at = "2026-12-26T05:10:32.669398Z"
+tags = ["ui"]
+priority = "medium"

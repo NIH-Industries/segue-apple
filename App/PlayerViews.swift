@@ -105,6 +105,7 @@ struct QueueView: View {
 struct SettingsView: View {
     @Environment(Model.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("leastQuality") private var leastQuality = 0
     @State private var keyID = ""
     @State private var applicationKey = ""
     @State private var checking = false
@@ -113,6 +114,19 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Show in search", selection: $leastQuality) {
+                        Text("Everything").tag(0)
+                        Text("160k and better").tag(160)
+                        Text("192k and better").tag(192)
+                        Text("256k and better").tag(256)
+                        Text("Lossless").tag(1411)
+                    }
+                } header: {
+                    Text("Audio quality")
+                } footer: {
+                    Text("Goes by how a track sounds, not the bitrate it claims. Queueing an album still queues all of it.")
+                }
                 Section {
                     TextField("Key ID", text: $keyID)
                     SecureField("Application key", text: $applicationKey)

@@ -1,0 +1,15 @@
+name = "Try it on a real phone"
+status = "todo"
+description = """
+What the simulator can't show. Installed on the iPhone 14 Pro on 2026-12-26.
+
+- [ ] Connects with a read-only key
+- [ ] Carries on through several tracks with the phone locked
+- [ ] Pauses for a call and resumes after
+- [ ] Pauses when headphones are pulled out
+- [ ] No gap after a song that ends dead
+- [ ] Cover on the lock screen"""
+created_at = "2026-12-26T05:10:32.693453Z"
+updated_at = "2026-12-26T05:10:32.693453Z"
+tags = ["audio"]
+priority = "high"

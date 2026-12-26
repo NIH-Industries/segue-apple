@@ -11,6 +11,8 @@ public final class Library: @unchecked Sendable {
     private var db: OpaquePointer?
     private let lock = NSLock()
     private var hasCovers = false
+    /// A library that segue quality has never been run on has nowhere to keep it.
+    private var hasQuality = false
 
     /// The covers are a database of their own, which segue covers makes.
     public init(url: URL, covers: URL? = nil) throws {
@@ -21,6 +23,7 @@ public final class Library: @unchecked Sendable {
             sqlite3_close(db)
             throw Failure(message: "can't open the library at \(url.lastPathComponent)")
         }
+        try query("SELECT 1 FROM sqlite_master WHERE name = 'quality'", []) { _ in hasQuality = true }
         if let covers {
             try query("ATTACH ?1 AS art", [covers.absoluteString + "?immutable=1"]) { _ in }
             hasCovers = true
@@ -29,21 +32,29 @@ public final class Library: @unchecked Sendable {
 
     deinit { sqlite3_close(db) }
 
-    public func search(_ text: String, limit: Int = 200) throws -> [Track] {
+    /// Tracks known to sound worse than the least asked for are left out, and
+    /// those not measured are kept.
+    public func search(_ text: String, atLeast kbps: Int = 0, limit: Int = 200) throws -> [Track] {
         let terms = Library.terms(text)
         if terms.isEmpty { return [] }
         return try tracks("""
-            SELECT tracks.* FROM search JOIN tracks ON tracks.id = search.rowid
-            WHERE search MATCH ?1 ORDER BY rank LIMIT ?2
-            """, [terms, limit])
+            SELECT tracks.*, \(kbpsColumn) FROM search JOIN tracks ON tracks.id = search.rowid \(qualityJoin)
+            WHERE search MATCH ?1 AND (\(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?3) ORDER BY rank LIMIT ?2
+            """, [terms, limit, kbps])
     }
 
     /// Everything in the same directory, in running order.
     public func album(of track: Track) throws -> [Track] {
         let folder = track.folder
         if folder.isEmpty { return [track] }
-        return try tracks("SELECT * FROM tracks WHERE substr(key, 1, length(?1)) = ?1 ORDER BY key", [folder + "/"])
+        return try tracks("""
+            SELECT tracks.*, \(kbpsColumn) FROM tracks \(qualityJoin)
+            WHERE substr(tracks.key, 1, length(?1)) = ?1 ORDER BY tracks.key
+            """, [folder + "/"])
     }
+
+    private var kbpsColumn: String { hasQuality ? "quality.kbps" : "NULL" }
+    private var qualityJoin: String { hasQuality ? "LEFT JOIN quality ON quality.key = tracks.key" : "" }
 
     /// The track's marks, a hand-set one taking the place of a detected one.
     public func cues(for track: Track) throws -> Cues {
@@ -100,7 +111,10 @@ public final class Library: @unchecked Sendable {
             found.append(Track(id: int("id"), key: key,
                                title: title.isEmpty ? (key as NSString).lastPathComponent : title,
                                artist: text("artist"), album: text("album"),
-                               length: Double(int("length")), size: int("size"), mtime: int("mtime")))
+                               length: Double(int("length")), size: int("size"), mtime: int("mtime"),
+                               kbps: columns["kbps"].flatMap {
+                                   sqlite3_column_type(row, $0) == SQLITE_NULL ? nil : Int(sqlite3_column_int64(row, $0))
+                               }))
         }
         return found
     }

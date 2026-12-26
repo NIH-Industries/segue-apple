@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+- Search a segue library and queue tracks or whole albums
+- Play from a Backblaze B2 bucket, downloading the next few tracks ahead of time
+- Crossfade, cut and even out loudness as segue does
+- Control playback from the lock screen and headphones
+- Show album covers
+- Show how good each track sounds, and hide poor ones from search
+- Have an icon

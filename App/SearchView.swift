@@ -4,6 +4,7 @@ import SwiftUI
 struct SearchView: View {
     @Environment(Model.self) private var model
     @Environment(Player.self) private var player
+    @AppStorage("leastQuality") private var leastQuality = 0
     @State private var text = ""
     @State private var tracks: [Track] = []
     @State private var problem: String?
@@ -46,7 +47,7 @@ struct SearchView: View {
                 NowPlayingBar { showingQueue = true }
             }
         }
-        .task(id: text) { await search() }
+        .task(id: "\(leastQuality) \(text)") { await search() }
         #if DEBUG
         .onAppear {
             let environment = ProcessInfo.processInfo.environment
@@ -62,8 +63,8 @@ struct SearchView: View {
         // Long enough to skip the searches for half typed words.
         try? await Task.sleep(for: .milliseconds(150))
         if Task.isCancelled { return }
-        let library = model.library, words = text
-        let found = await Task.detached { Result { try library.search(words) } }.value
+        let library = model.library, words = text, least = leastQuality
+        let found = await Task.detached { Result { try library.search(words, atLeast: least) } }.value
         if Task.isCancelled { return }
         switch found {
         case .success(let found): (tracks, problem) = (found, nil)
@@ -87,9 +88,23 @@ struct TrackRow: View {
                 Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Text(clock(track.length)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            VStack(alignment: .trailing) {
+                Text(clock(track.length)).foregroundStyle(.secondary)
+                if let quality = track.quality { Text(quality).foregroundStyle(qualityColor) }
+            }
+            .font(.subheadline)
+            .monospacedDigit()
         }
         .contentShape(.rect)
+    }
+
+    /// Red would let a radio show down, and orange might, as segue search has it.
+    private var qualityColor: Color {
+        switch track.kbps ?? 0 {
+        case ..<160: .red
+        case ..<192: .orange
+        default: .secondary
+        }
     }
 }
 

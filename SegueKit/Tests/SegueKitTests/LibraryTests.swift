@@ -81,6 +81,20 @@ func makeDatabase(at url: URL, _ sql: String) throws {
         #expect(try makeLibrary().cover(for: Track(id: 1, key: "x/1.mp3", album: "two")) == nil)
     }
 
+    @Test func leavesOutWhatIsKnownToSoundPoor() throws {
+        let library = try makeLibrary("""
+            INSERT INTO tracks (id, key, title, artist) VALUES (1, 'x/1.mp3', 'one', 'a'), (2, 'x/2.mp3', 'two', 'a'),
+              (3, 'x/3.mp3', 'three', 'a');
+            CREATE TABLE quality (key TEXT PRIMARY KEY, kbps INTEGER);
+            INSERT INTO quality VALUES ('x/1.mp3', 128), ('x/2.mp3', 1411);
+            """)
+        #expect(Set(try library.search("a").map(\.id)) == [1, 2, 3])
+        #expect(Set(try library.search("a", atLeast: 192).map(\.id)) == [2, 3])
+        let album = try library.album(of: Track(id: 1, key: "x/1.mp3"))
+        #expect(album.map(\.quality) == ["128k", "lossless", nil])
+        #expect(try self.library.search("abba", atLeast: 192).count == 3)
+    }
+
     @Test func prefersMarksSetByHand() throws {
         let track = Track(id: 1, key: "k", length: 100)
         #expect(try library.cues(for: track) == Cues(length: 100, cueIn: 1.5, next: 90))

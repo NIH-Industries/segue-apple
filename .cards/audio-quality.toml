@@ -1,0 +1,11 @@
+name = "Audio quality"
+status = "inprogress"
+owner = "claudia"
+description = "Show how good each track sounds, from `segue quality`, and leave poor ones out of search with a setting."
+created_at = "2026-12-26T05:10:32.718772Z"
+updated_at = "2026-12-26T05:10:32.718772Z"
+tags = [
+    "ui",
+    "library",
+]
+priority = "medium"
