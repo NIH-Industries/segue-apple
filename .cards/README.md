@@ -9,15 +9,16 @@
 ## In Progress (4)
 
 - [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — owner: claudia · priority: medium · tags: `backblaze`, `library`
-- [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
 - [Last.fm scrobbling](last_fm-scrobbling.toml) — owner: claudia · priority: medium · tags: `lastfm`
 - [Random play](random-play.toml) — owner: claudia · tags: `player`
+- [iPad layout](ipad-layout.toml) — owner: claudia · tags: `ui`
 
-## Done (3)
+## Done (4)
 
 - [Prototype player](prototype-player.toml) — owner: claudia · priority: high · tags: `audio`, `backblaze`
 - [Album covers](album-covers.toml) — owner: claudia · priority: medium · tags: `ui`
 - [App icon](app-icon.toml) — owner: claudia · priority: low · tags: `ui`
+- [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
 
 ## Blocked (0)
 

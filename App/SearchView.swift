@@ -1,10 +1,12 @@
 import SegueKit
 import SwiftUI
 
+/// What to play, beside what is playing where there is room for both.
 struct SearchView: View {
     @Environment(Model.self) private var model
     @Environment(Player.self) private var player
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var width
     @AppStorage("leastQuality") private var leastQuality = 0
     @State private var text = ""
     @State private var tracks: [Track] = []
@@ -12,7 +14,38 @@ struct SearchView: View {
     @State private var showingQueue = false
     @State private var showingSettings = false
 
+    /// An iPad, unless it's sharing its screen and has been left a narrow part of it.
+    private var isWide: Bool { width == .regular }
+
     var body: some View {
+        HStack(spacing: 0) {
+            search
+            if isWide {
+                Divider().ignoresSafeArea()
+                QueueView(isBeside: true)
+                    .containerRelativeFrame(.horizontal) { width, _ in min(max(width * 0.42, 340), 480) }
+            }
+        }
+        .onChange(of: isWide) { showingQueue = false }
+        .onChange(of: scenePhase, initial: true) {
+            guard scenePhase == .active else { return }
+            model.scrobbler.send()
+            Task { await model.update() }
+        }
+        .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await find() }
+        #if DEBUG
+        .onAppear {
+            let environment = ProcessInfo.processInfo.environment
+            text = environment["SEGUE_SEARCH"] ?? text
+            showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil && !isWide
+            showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
+        }
+        #endif
+        .sheet(isPresented: $showingQueue) { QueueView() }
+        .sheet(isPresented: $showingSettings) { SettingsView() }
+    }
+
+    private var search: some View {
         NavigationStack {
             List(tracks) { track in
                 Button { player.add([track]) } label: { TrackRow(track: track) }
@@ -52,7 +85,7 @@ struct SearchView: View {
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Artist, album or title")
             .autocorrectionDisabled()
             .toolbar {
-                if model.installed != nil {
+                if model.installed != nil, !isWide {
                     ToolbarItem(placement: .topBarLeading) { RandomToggle() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -60,28 +93,12 @@ struct SearchView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                NowPlayingBar { showingQueue = true }
+                if !isWide { NowPlayingBar { showingQueue = true } }
             }
         }
-        .onChange(of: scenePhase, initial: true) {
-            guard scenePhase == .active else { return }
-            model.scrobbler.send()
-            Task { await model.update() }
-        }
-        .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await search() }
-        #if DEBUG
-        .onAppear {
-            let environment = ProcessInfo.processInfo.environment
-            text = environment["SEGUE_SEARCH"] ?? text
-            showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil
-            showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
-        }
-        #endif
-        .sheet(isPresented: $showingQueue) { QueueView() }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
     }
 
-    private func search() async {
+    private func find() async {
         // Long enough to skip the searches for half typed words.
         try? await Task.sleep(for: .milliseconds(150))
         if Task.isCancelled { return }

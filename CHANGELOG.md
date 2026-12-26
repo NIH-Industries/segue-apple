@@ -11,4 +11,5 @@
 - Fetch the library and covers from the bucket, and newer ones when they are published
 - Scrobble to Last.fm, keeping what's played with no signal to send later
 - Play the whole collection at random, for as long as you like
+- Show what is playing beside the search on an iPad
 - Have an icon

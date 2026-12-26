@@ -1,6 +1,6 @@
 # Segue for iOS
 
-Plays a [segue](https://github.com/markryall/segue) collection on a phone, straight from the Backblaze B2 bucket
+Plays a [segue](https://github.com/markryall/segue) collection on a phone or an iPad, straight from the Backblaze B2 bucket
 it's mirrored to. Tracks crossfade or cut from one to the next, and play at an even loudness, going by what
 `segue analyse` found.
 

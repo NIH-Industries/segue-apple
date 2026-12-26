@@ -52,6 +52,8 @@ struct TransportButtons: View {
 }
 
 struct QueueView: View {
+    /// Always there next to the search, rather than put up over it.
+    var isBeside = false
     @Environment(Player.self) private var player
     @Environment(\.dismiss) private var dismiss
     @State private var scrubbing: Double?
@@ -59,10 +61,14 @@ struct QueueView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let problem = player.problem {
+                    Text(problem).font(.footnote).foregroundStyle(.red)
+                }
+                if player.isWaiting { Text("Fetching…").foregroundStyle(.secondary) }
                 if let track = player.current?.track {
                     Section("Playing") {
                         VStack {
-                            CoverView(track: track).frame(width: 240, height: 240)
+                            CoverView(track: track).aspectRatio(1, contentMode: .fit).frame(maxWidth: isBeside ? 360 : 240)
                             Text(track.title).font(.headline).multilineTextAlignment(.center)
                             Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
@@ -100,11 +106,11 @@ struct QueueView: View {
                     if player.isRandom { Text("Playing at random. Anything you queue goes ahead of it.") }
                 }
             }
-            .navigationTitle("Queue")
+            .navigationTitle(isBeside ? "" : "Queue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                if !isBeside { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             }
         }
     }
