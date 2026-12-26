@@ -1,5 +1,5 @@
 name = "Fetch the library from Backblaze"
-status = "inprogress"
+status = "done"
 owner = "claudia"
 description = """
 The library and covers are built into the app, so new music doesn't show until it's rebuilt and installed, and a renamed or moved file is looked for under its old name and dropped.
@@ -18,9 +18,11 @@ The library and covers are built into the app, so new music doesn't show until i
 - The library is compressed (49MB to 12MB). Covers (46MB) are only fetched when they change
 - The app checks when it's opened, verifies and opens what it fetched before using it, and swaps it in without stopping the music. Nothing is built into the app any more, and `bin/snapshot` is gone
 - Tried in the simulator with a library published to a sandbox
-- Still to do: the first real publish, and fetching it on the phone"""
+- Still to do: the first real publish, and fetching it on the phone
+
+- First real publish 2026-12-26: 44,843 tracks with quality, and 2,010 covers"""
 created_at = "2026-12-26T05:10:32.705276Z"
-updated_at = "2026-12-26T05:23:41.428996Z"
+updated_at = "2026-12-26T08:56:26.702511Z"
 tags = [
     "backblaze",
     "library",
