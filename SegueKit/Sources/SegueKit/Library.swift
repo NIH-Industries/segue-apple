@@ -8,29 +8,73 @@ public final class Library: @unchecked Sendable {
         public var errorDescription: String? { message }
     }
 
-    private var db: OpaquePointer?
-    private let lock = NSLock()
-    private var hasCovers = false
-    /// A library that segue quality has never been run on has nowhere to keep it.
-    private var hasQuality = false
+    /// A database and what was found in it, closed once nothing uses it.
+    private final class Connection {
+        var db: OpaquePointer?
+        var hasCovers = false
+        /// A library that segue quality has never been run on has nowhere to keep it.
+        var hasQuality = false
 
-    /// The covers are a database of their own, which segue covers makes.
-    public init(url: URL, covers: URL? = nil) throws {
-        // Immutable, since a snapshot in the app bundle can't have a journal beside it.
-        let status = sqlite3_open_v2(url.absoluteString + "?immutable=1", &db,
-                                     SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
-        guard status == SQLITE_OK else {
-            sqlite3_close(db)
-            throw Failure(message: "can't open the library at \(url.lastPathComponent)")
+        /// The covers are a database of their own, which segue covers makes.
+        init(url: URL, covers: URL?) throws {
+            // Immutable, since nothing writes to these once they are in place.
+            guard sqlite3_open_v2(url.absoluteString + "?immutable=1", &db,
+                                  SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK else {
+                sqlite3_close(db)
+                db = nil
+                throw Failure(message: "can't open the library at \(url.lastPathComponent)")
+            }
+            try query("SELECT 1 FROM sqlite_master WHERE name = 'quality'", []) { _ in hasQuality = true }
+            if let covers {
+                try query("ATTACH ?1 AS art", [covers.absoluteString + "?immutable=1"]) { _ in }
+                hasCovers = true
+            }
         }
-        try query("SELECT 1 FROM sqlite_master WHERE name = 'quality'", []) { _ in hasQuality = true }
-        if let covers {
-            try query("ATTACH ?1 AS art", [covers.absoluteString + "?immutable=1"]) { _ in }
-            hasCovers = true
+
+        deinit { sqlite3_close(db) }
+
+        func query(_ sql: String, _ values: [Any], _ each: (OpaquePointer) -> Void) throws {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { throw failure() }
+            defer { sqlite3_finalize(statement) }
+            let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            for (index, value) in values.enumerated() {
+                if let number = value as? Int {
+                    sqlite3_bind_int64(statement, Int32(index + 1), Int64(number))
+                } else {
+                    sqlite3_bind_text(statement, Int32(index + 1), "\(value)", -1, transient)
+                }
+            }
+            while true {
+                switch sqlite3_step(statement) {
+                case SQLITE_ROW: each(statement)
+                case SQLITE_DONE: return
+                default: throw failure()
+                }
+            }
         }
+
+        private func failure() -> Failure { Failure(message: String(cString: sqlite3_errmsg(db))) }
     }
 
-    deinit { sqlite3_close(db) }
+    private var connection: Connection?
+    private let lock = NSLock()
+
+    /// An empty library, until there is one to open.
+    public init() {}
+
+    public init(url: URL, covers: URL? = nil) throws {
+        try open(url, covers: covers)
+    }
+
+    /// Takes the place of whatever was open, which is kept if this one won't.
+    public func open(_ url: URL, covers: URL? = nil) throws {
+        let opened = try Connection(url: url, covers: covers)
+        lock.withLock { connection = opened }
+    }
+
+    private var hasCovers: Bool { lock.withLock { connection?.hasCovers ?? false } }
+    private var hasQuality: Bool { lock.withLock { connection?.hasQuality ?? false } }
 
     /// Tracks known to sound worse than the least asked for are left out, and
     /// those not measured are kept.
@@ -126,25 +170,6 @@ public final class Library: @unchecked Sendable {
     private func query(_ sql: String, _ values: [Any], _ each: (OpaquePointer) -> Void) throws {
         lock.lock()
         defer { lock.unlock() }
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { throw failure() }
-        defer { sqlite3_finalize(statement) }
-        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-        for (index, value) in values.enumerated() {
-            if let number = value as? Int {
-                sqlite3_bind_int64(statement, Int32(index + 1), Int64(number))
-            } else {
-                sqlite3_bind_text(statement, Int32(index + 1), "\(value)", -1, transient)
-            }
-        }
-        while true {
-            switch sqlite3_step(statement) {
-            case SQLITE_ROW: each(statement)
-            case SQLITE_DONE: return
-            default: throw failure()
-            }
-        }
+        try connection?.query(sql, values, each)
     }
-
-    private func failure() -> Failure { Failure(message: String(cString: sqlite3_errmsg(db))) }
 }

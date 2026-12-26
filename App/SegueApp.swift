@@ -12,7 +12,7 @@ struct SegueApp: App {
                 SearchView().environment(model).environment(model.player)
             case .failure(let error):
                 ContentUnavailableView("No library", systemImage: "externaldrive.badge.xmark",
-                                       description: Text("\(error.localizedDescription)\nRun bin/snapshot and build again."))
+                                       description: Text(error.localizedDescription))
             }
         }
     }

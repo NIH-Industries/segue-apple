@@ -1,5 +1,6 @@
 name = "Fetch the library from Backblaze"
-status = "todo"
+status = "inprogress"
+owner = "claudia"
 description = """
 The library and covers are built into the app, so new music doesn't show until it's rebuilt and installed, and a renamed or moved file is looked for under its old name and dropped.
 
@@ -11,9 +12,15 @@ The library and covers are built into the app, so new music doesn't show until i
 ## Notes
 - The bucket mirrors the music drive, so an `rclone sync` from it would delete anything uploaded beside the music. Exclude the snapshots from the sync, or keep them on the drive as well
 - The app's key only reaches one bucket, so they have to be in the music bucket
-- Until then: scan, analyse, `segue covers`, `segue quality`, sync the music, `bin/snapshot`, build and install"""
+- Until then: scan, analyse, `segue covers`, `segue quality`, sync the music, `bin/snapshot`, build and install
+
+- Built 2026-12-26. `segue publish [remote]` writes to `.segue` on the drive, so `rclone sync` carries it along rather than deleting it, and uploads it straight away when given a remote
+- The library is compressed (49MB to 12MB). Covers (46MB) are only fetched when they change
+- The app checks when it's opened, verifies and opens what it fetched before using it, and swaps it in without stopping the music. Nothing is built into the app any more, and `bin/snapshot` is gone
+- Tried in the simulator with a library published to a sandbox
+- Still to do: the first real publish, and fetching it on the phone"""
 created_at = "2026-12-26T05:10:32.705276Z"
-updated_at = "2026-12-26T05:10:32.705276Z"
+updated_at = "2026-12-26T05:23:41.428996Z"
 tags = [
     "backblaze",
     "library",

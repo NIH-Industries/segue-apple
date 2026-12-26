@@ -115,6 +115,18 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    if let manifest = model.installed?.manifest {
+                        LabeledContent("Tracks", value: manifest.tracks.formatted())
+                        LabeledContent("Published", value: manifest.published.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    Button(model.isUpdating ? "Checking…" : "Check for a newer one") { Task { await model.update() } }
+                        .disabled(model.isUpdating || model.credentials == nil)
+                } header: {
+                    Text("Library")
+                } footer: {
+                    if let problem = model.updateProblem { Text(problem).foregroundStyle(.red) }
+                }
+                Section {
                     Picker("Show in search", selection: $leastQuality) {
                         Text("Everything").tag(0)
                         Text("160k and better").tag(160)

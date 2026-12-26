@@ -2,7 +2,7 @@
 """Stands in for Backblaze's api on localhost, fetching through rclone, so the
 app can be tried in the simulator without giving it a key.
 
-    bin/fake-b2 b2:markryall-music
+    bin/fake-b2 b2:markryall-music [where to find .segue, if not there]
 """
 import json
 import subprocess
@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 REMOTE = sys.argv[1]
+LIBRARY = sys.argv[2] if len(sys.argv) > 2 else REMOTE
 PORT = 8799
 
 
@@ -22,7 +23,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.path.startswith("/file/bucket/"):
             return self.answer(404, b"{}")
         key = unquote(self.path.removeprefix("/file/bucket/"))
-        found = subprocess.run(["rclone", "cat", f"{REMOTE}/{key}"], capture_output=True)
+        remote = LIBRARY if key.startswith(".segue/") else REMOTE
+        found = subprocess.run(["rclone", "cat", f"{remote}/{key}"], capture_output=True)
         self.answer(200 if found.returncode == 0 and found.stdout else 404, found.stdout or b"{}")
 
     def answer(self, status, body):

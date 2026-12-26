@@ -5,10 +5,11 @@
 ## Todo (2)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
-- [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — priority: medium · tags: `backblaze`, `library`
+- [Last.fm scrobbling](last_fm-scrobbling.toml) — priority: medium · tags: `lastfm`
 
-## In Progress (1)
+## In Progress (2)
 
+- [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — owner: claudia · priority: medium · tags: `backblaze`, `library`
 - [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
 
 ## Done (3)

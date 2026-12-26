@@ -11,6 +11,9 @@ final class Covers: @unchecked Sendable {
         kept.countLimit = 200
     }
 
+    /// The library has changed, and the covers may have with it.
+    func forget() { kept.removeAllObjects() }
+
     func image(for track: Track) async -> UIImage? {
         let name = "\(track.folder)/\(track.album)" as NSString
         if let image = kept.object(forKey: name) { return image }
@@ -38,6 +41,6 @@ struct CoverView: View {
             }
         }
         .accessibilityHidden(true)
-        .task(id: track) { image = await model.covers.image(for: track) }
+        .task(id: "\(track.id) \(model.installed?.library.lastPathComponent ?? "")") { image = await model.covers.image(for: track) }
     }
 }

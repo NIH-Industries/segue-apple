@@ -10,20 +10,28 @@ Only a prototype so far: search, a queue, and playback.
 
 Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
-    segue covers        # collects album art, with the music drive attached
-    segue quality       # measures how good each track sounds, likewise
-    bin/snapshot        # copies the library and covers into the app
     xcodegen generate
     open Segue.xcodeproj
-
-The library is built into the app, so after a scan, an analyse or new covers, run `bin/snapshot` and install it again.
 
 In the app's settings, enter a B2 application key that can only read, and only the music bucket. A key that can
 reach every bucket is refused. It's kept in the keychain.
 
+## The library
+
+The app fetches the library and covers from the bucket, where segue puts them:
+
+    segue scan /Volumes/music
+    segue analyse       # where tracks start, stop and hand over, and how loud they are
+    segue covers        # album art
+    segue quality       # how good each track sounds
+    segue publish       # puts them beside the music, for the next sync to take along
+
+It looks for a newer one whenever it's opened, and carries on with the one it has when there's no signal.
+
 ## Trying it without a key
 
-`bin/fake-b2 b2:markryall-music` stands in for Backblaze on localhost, fetching through rclone. In a debug
+`bin/fake-b2 b2:markryall-music` stands in for Backblaze on localhost, fetching through rclone. Given a second place, it
+looks for `.segue` there instead. In a debug
 build these environment variables are read at launch:
 
 | Variable | What it does |

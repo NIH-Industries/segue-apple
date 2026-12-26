@@ -8,4 +8,5 @@
 - Control playback from the lock screen and headphones
 - Show album covers
 - Show how good each track sounds, and hide poor ones from search
+- Fetch the library and covers from the bucket, and newer ones when they are published
 - Have an icon

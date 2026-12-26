@@ -1,0 +1,19 @@
+name = "Last.fm scrobbling"
+status = "todo"
+description = """
+Scrobble what the phone plays, to the same Last.fm account as segue does.
+
+## What it needs
+- Signing in from settings, with the session key kept in the keychain
+- `track.updateNowPlaying` as a track starts, and `track.scrobble` once it has played for half its length or 4 minutes, whichever comes first. Tracks under 30 seconds don't count
+- Scrobbles made with no signal are kept and sent later, up to 50 at a time, with the time each was played
+- A setting to turn it off
+
+## Notes
+- segue does this in `lib/segue/scrobbler.rb`, with an api key and secret from `~/.lastfm.yml`. The phone needs them too: entered in settings, rather than built into the app or committed
+- Count the time actually heard, so seeking and skipping don't scrobble a track that wasn't listened to. Cue points shorten what plays, so go by the length between them
+- Use https, which segue's scrobbler doesn't"""
+created_at = "2026-12-26T05:19:16.228870Z"
+updated_at = "2026-12-26T05:19:16.228870Z"
+tags = ["lastfm"]
+priority = "medium"

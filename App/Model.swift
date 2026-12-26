@@ -5,17 +5,19 @@ import SegueKit
 @MainActor
 @Observable
 final class Model {
-    let library: Library
+    let library = Library()
     let player: Player
     let covers: Covers
     private(set) var credentials: B2Credentials?
+    /// What is open, which changes when a newer one arrives.
+    private(set) var installed: LibraryStore.Installed?
+    private(set) var isUpdating = false
+    private(set) var updateProblem: String?
+    private let store: LibraryStore
     private let client: B2Client
     private let remote: RemoteControls
 
     init() throws {
-        guard let url = Bundle.main.url(forResource: "library", withExtension: "db") else {
-            throw CocoaError(.fileNoSuchFile)
-        }
         var api = B2Client.api
         var credentials = Keychain.load()
         var muted = false
@@ -34,13 +36,26 @@ final class Model {
         }
         self.client = client
         self.credentials = credentials
-        library = try Library(url: url, covers: Bundle.main.url(forResource: "covers", withExtension: "db"))
+        let directory = URL.applicationSupportDirectory.appending(path: "library")
+        store = try LibraryStore(directory: directory) { try await client.download($0) }
+        if let found = LibraryStore.installed(in: directory) {
+            do {
+                try library.open(found.library, covers: found.covers)
+                installed = found
+            } catch {
+                // One that won't open is as good as none, and is fetched again.
+                try? FileManager.default.removeItem(at: found.library)
+            }
+        }
         covers = Covers(library: library)
         player = Player(library: library, muted: muted) { try await cache.file(for: $0) }
         remote = RemoteControls(player: player, covers: covers)
         #if DEBUG
         if let words = environment["SEGUE_QUEUE"] {
-            player.add(Array(try library.search(words).prefix(5)))
+            Task {
+                while installed == nil { try? await Task.sleep(for: .seconds(0.2)) }
+                player.add(Array(((try? library.search(words)) ?? []).prefix(5)))
+            }
         }
         // Only the end of each track, for listening to one transition after another.
         if environment["SEGUE_ENDINGS"] != nil {
@@ -57,6 +72,25 @@ final class Model {
         #endif
     }
 
+    /// Looks for a newer library, and has it take the place of this one. What's
+    /// playing carries on, since a track is only looked up as it starts.
+    func update() async {
+        guard credentials != nil, !isUpdating else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            if let found = try await store.update() {
+                try library.open(found.library, covers: found.covers)
+                covers.forget()
+                installed = found
+            }
+            await store.tidy()
+            updateProblem = nil
+        } catch {
+            updateProblem = error.localizedDescription
+        }
+    }
+
     /// Only kept once Backblaze has accepted it. Gives back the bucket's name.
     func use(_ new: B2Credentials) async throws -> String {
         await client.use(new)
@@ -65,6 +99,7 @@ final class Model {
             try Keychain.save(new)
             credentials = new
             player.retry()
+            Task { await update() }
             return bucket
         } catch {
             await client.use(credentials)

@@ -4,6 +4,7 @@ import SwiftUI
 struct SearchView: View {
     @Environment(Model.self) private var model
     @Environment(Player.self) private var player
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("leastQuality") private var leastQuality = 0
     @State private var text = ""
     @State private var tracks: [Track] = []
@@ -28,6 +29,8 @@ struct SearchView: View {
             .overlay {
                 if let problem {
                     ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(problem))
+                } else if model.installed == nil {
+                    NoLibraryView { showingSettings = true }
                 } else if tracks.isEmpty {
                     if text.isEmpty {
                         ContentUnavailableView("Search for something", systemImage: "music.note",
@@ -47,7 +50,10 @@ struct SearchView: View {
                 NowPlayingBar { showingQueue = true }
             }
         }
-        .task(id: "\(leastQuality) \(text)") { await search() }
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { Task { await model.update() } }
+        }
+        .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await search() }
         #if DEBUG
         .onAppear {
             let environment = ProcessInfo.processInfo.environment
@@ -74,6 +80,31 @@ struct SearchView: View {
 
     private func queueAlbum(of track: Track) {
         do { player.add(try model.library.album(of: track)) } catch { problem = error.localizedDescription }
+    }
+}
+
+/// Until there is a library on the phone, which takes a key and a download.
+private struct NoLibraryView: View {
+    @Environment(Model.self) private var model
+    let openSettings: () -> Void
+
+    var body: some View {
+        if model.isUpdating {
+            ProgressView("Fetching the library…")
+        } else {
+            ContentUnavailableView {
+                Label("No library yet", systemImage: "music.note.list")
+            } description: {
+                Text(model.credentials == nil ? "Add a Backblaze key and it will be fetched from there."
+                    : model.updateProblem ?? "It hasn't been fetched yet.")
+            } actions: {
+                if model.credentials == nil {
+                    Button("Open settings", action: openSettings)
+                } else {
+                    Button("Try again") { Task { await model.update() } }
+                }
+            }
+        }
     }
 }
 
