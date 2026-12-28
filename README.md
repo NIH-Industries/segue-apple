@@ -39,6 +39,8 @@ rather than three, to last through places with no signal.
 "Shuffle Segue" plays at random without opening the app. "Play Segue", "Pause Segue" and "Next track on Segue" work
 too, and all four are in the Shortcuts app. If Siri mishears the name, "Segue Player" is harder to get wrong.
 
+If Siri opens the Shortcuts app instead, it needs to be allowed to use Segue's shortcuts first.
+
 ## Scrobbling
 
 Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. They are

@@ -6,7 +6,9 @@ Shuffle, play, pause and skip, by voice or from the Shortcuts app, without openi
 
 - Built 2026-12-28. The actions were run in the simulator, but not by voice
 - Still to try on the real phone: whether Siri hears the name, starting from a locked phone with the app closed, and that a pause stays paused
-- Not done: asking for an artist, album or track"""
+- Not done: asking for an artist, album or track
+
+- 2026-12-28: works by voice on the real phone. At first Siri only opened the Shortcuts app, until shortcuts were allowed"""
 created_at = "2026-12-28T10:22:18.039629Z"
-updated_at = "2026-12-28T10:22:18.039629Z"
+updated_at = "2026-12-28T10:59:40.322107Z"
 tags = ["siri"]
