@@ -56,6 +56,7 @@ struct QueueView: View {
     var isBeside = false
     @Environment(Player.self) private var player
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
     @State private var scrubbing: Double?
 
     var body: some View {
@@ -68,7 +69,10 @@ struct QueueView: View {
                 if let track = player.current?.track {
                     Section("Playing") {
                         VStack {
-                            CoverView(track: track).aspectRatio(1, contentMode: .fit).frame(maxWidth: isBeside ? 360 : 240)
+                            // It would fill the screen of a phone on its side, which has shown it already.
+                            if height != .compact {
+                                CoverView(track: track).aspectRatio(1, contentMode: .fit).frame(maxWidth: isBeside ? 360 : 240)
+                            }
                             Text(track.title).font(.headline).multilineTextAlignment(.center)
                             Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)

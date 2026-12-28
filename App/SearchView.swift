@@ -7,25 +7,37 @@ struct SearchView: View {
     @Environment(Player.self) private var player
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @AppStorage("leastQuality") private var leastQuality = 0
     @State private var text = ""
     @State private var tracks: [Track] = []
     @State private var problem: String?
     @State private var showingQueue = false
     @State private var showingSettings = false
+    /// On a phone on its side, which shows what is playing until asked to search.
+    @State private var searchingSideways = false
 
     /// An iPad, unless it's sharing its screen and has been left a narrow part of it.
-    private var isWide: Bool { width == .regular }
+    private var isWide: Bool { width == .regular && !isSideways }
+
+    /// A phone on its side. The biggest are as wide as an iPad then, but no phone is as tall.
+    private var isSideways: Bool { height == .compact }
 
     var body: some View {
         HStack(spacing: 0) {
-            search
+            // Without a library, search is what says how to get one.
+            if isSideways, !searchingSideways, model.installed != nil {
+                SidewaysView(search: { searchingSideways = true }, openQueue: { showingQueue = true })
+            } else {
+                search
+            }
             if isWide {
                 Divider().ignoresSafeArea()
                 QueueView(isBeside: true)
                     .containerRelativeFrame(.horizontal) { width, _ in min(max(width * 0.42, 340), 480) }
             }
         }
+        .onChange(of: isSideways) { searchingSideways = false }
         .onChange(of: isWide) { showingQueue = false }
         .onChange(of: scenePhase, initial: true) {
             guard scenePhase == .active else { return }
@@ -37,6 +49,7 @@ struct SearchView: View {
         .onAppear {
             let environment = ProcessInfo.processInfo.environment
             text = environment["SEGUE_SEARCH"] ?? text
+            searchingSideways = environment["SEGUE_SEARCH"] != nil
             showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil && !isWide
             showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
         }
@@ -88,12 +101,18 @@ struct SearchView: View {
                 if model.installed != nil, !isWide {
                     ToolbarItem(placement: .topBarLeading) { RandomToggle() }
                 }
+                if isSideways, model.installed != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Playing", systemImage: "play.square") { searchingSideways = false }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if !isWide { NowPlayingBar { showingQueue = true } }
+                // On its side, the keyboard leaves no room for it.
+                if !isWide, !isSideways { NowPlayingBar { showingQueue = true } }
             }
         }
     }

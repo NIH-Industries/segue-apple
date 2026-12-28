@@ -2,15 +2,17 @@
 
 # segue-ios
 
-## Todo (1)
+## Todo (2)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
+- [More places to keep the music](more-places-to-keep-the-music.toml) — priority: low · tags: `storage`
 
-## In Progress (3)
+## In Progress (4)
 
 - [Last.fm scrobbling](last_fm-scrobbling.toml) — owner: claudia · priority: medium · tags: `lastfm`
 - [Random play](random-play.toml) — owner: claudia · tags: `player`
 - [iPad layout](ipad-layout.toml) — owner: claudia · tags: `ui`
+- [Landscape layout on the phone](landscape-layout-on-the-phone.toml) — owner: claudia · tags: `ui`
 
 ## Done (5)
 
