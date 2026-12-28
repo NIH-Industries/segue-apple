@@ -1,5 +1,5 @@
 name = "Landscape layout on the phone"
-status = "inprogress"
+status = "done"
 owner = "claudia"
 description = """
 For a phone on its side in the car: a big cover, title, and play and skip buttons, with search and the queue a tap away. 
@@ -7,5 +7,5 @@ For a phone on its side in the car: a big cover, title, and play and skip button
 - Built 2026-12-28 and looked at in the simulator, on an 18 Pro and an 18 Pro Max
 - Still to look at: turning the real phone, and using it in the car"""
 created_at = "2026-12-28T09:30:36.879832Z"
-updated_at = "2026-12-28T09:30:36.879832Z"
+updated_at = "2026-12-28T11:03:10.623719Z"
 tags = ["ui"]

@@ -8,20 +8,20 @@
 - [More places to keep the music](more-places-to-keep-the-music.toml) — priority: low · tags: `storage`
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 
-## In Progress (4)
+## In Progress (3)
 
 - [Last.fm scrobbling](last_fm-scrobbling.toml) — owner: claudia · priority: medium · tags: `lastfm`
 - [Random play](random-play.toml) — owner: claudia · tags: `player`
 - [iPad layout](ipad-layout.toml) — owner: claudia · tags: `ui`
-- [Landscape layout on the phone](landscape-layout-on-the-phone.toml) — owner: claudia · tags: `ui`
 
-## Done (6)
+## Done (7)
 
 - [Prototype player](prototype-player.toml) — owner: claudia · priority: high · tags: `audio`, `backblaze`
 - [Album covers](album-covers.toml) — owner: claudia · priority: medium · tags: `ui`
 - [App icon](app-icon.toml) — owner: claudia · priority: low · tags: `ui`
 - [Fetch the library from Backblaze](fetch-the-library-from-backblaze.toml) — owner: claudia · priority: medium · tags: `backblaze`, `library`
 - [Audio quality](audio-quality.toml) — owner: claudia · priority: medium · tags: `ui`, `library`
+- [Landscape layout on the phone](landscape-layout-on-the-phone.toml) — owner: claudia · tags: `ui`
 - [Siri](siri.toml) — owner: claudia · tags: `siri`
 
 ## Blocked (0)
