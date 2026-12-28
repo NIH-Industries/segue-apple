@@ -1,0 +1,19 @@
+name = "UI smoke test"
+status = "todo"
+description = """
+Nothing in App/ is tested. One short XCUITest would catch the worst of it, in a script of its own since it needs a simulator and `bin/test` should stay quick.
+
+- [ ] A small made up library with a few generated tracks and covers, and a way for `bin/fake-b2` to serve it from a folder rather than the real bucket
+- [ ] Launch with `SEGUE_QUEUE` and `SEGUE_MUTE`, and see that something is playing
+- [ ] Turn the phone on its side while it plays, and see the big buttons
+- [ ] Skip, and see the title change
+- [ ] Search and the queue open from there, and turning it back upright gives the usual screen
+
+Not comparing screenshots, while the look is still changing."""
+created_at = "2026-12-28T10:16:48.807080Z"
+updated_at = "2026-12-28T10:16:48.807080Z"
+tags = [
+    "ui",
+    "tests",
+]
+priority = "medium"
