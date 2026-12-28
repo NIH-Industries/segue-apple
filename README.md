@@ -64,3 +64,7 @@ of up to 5GB. Two decks on an `AVAudioEngine` take turns to play them. The rules
 hand over are ported from segue's `cues.rb`, `transitions.rb` and `loudness.rb`.
 
 `bin/test` runs the tests on the Mac. The player's play for real, with the output muted, and check the recording.
+
+## License
+
+[MIT](LICENSE.txt)
