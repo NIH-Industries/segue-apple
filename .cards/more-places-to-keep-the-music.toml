@@ -1,0 +1,16 @@
+name = "More places to keep the music"
+status = "todo"
+description = """
+Only Backblaze B2 works so far. Someone else's collection could be anywhere.
+
+- S3 and what speaks it (R2, Wasabi, MinIO, and B2 too) would cover the most with one client: a server, region, bucket, key and secret, with signed requests
+- Plain HTTP or WebDAV would cover a NAS at home, or `rclone serve` in front of nearly anything else
+- Dropbox and Google Drive need a sign in page and tokens that expire, so leave them until someone asks
+
+The cache and the library already fetch through a closure, so it's mostly B2Client, its credentials in the keychain and the settings screen that know about Backblaze. Refusing a key that can reach every bucket is a B2 check, and needs an equivalent or a warning elsewhere.
+
+`segue sync` and `segue publish` go through rclone already, so nothing should need to change there."""
+created_at = "2026-12-28T09:29:22.648133Z"
+updated_at = "2026-12-28T09:29:22.648133Z"
+tags = ["storage"]
+priority = "low"
