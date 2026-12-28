@@ -1,19 +1,19 @@
 name = "Try it on a real phone"
-status = "todo"
+status = "inprogress"
 description = """
 What the simulator can't show. Installed on the iPhone 14 Pro on 2026-12-26.
 
-- [ ] Connects with a read-only key
-- [ ] Carries on through several tracks with the phone locked
+- [x] Connects with a read-only key
+- [x] Carries on through several tracks with the phone locked
 - [ ] Pauses for a call and resumes after
 - [ ] Pauses when headphones are pulled out
 - [ ] No gap after a song that ends dead
-- [ ] Cover on the lock screen
+- [x] Cover on the lock screen
 
 - 2026-12-26: crashed starting a crossfade into a 48kHz track after 44.1kHz ones, from random play in the background. An eq can't take a new format while audio runs, so each change of format now gets a new one. Reproduced and fixed, with a test that goes through seven formats
 
 - 2026-12-28: played perfectly through a one hour drive"""
 created_at = "2026-12-26T05:10:32.693453Z"
-updated_at = "2026-12-28T09:30:36.894049Z"
+updated_at = "2026-12-28T11:07:05.127387Z"
 tags = ["audio"]
 priority = "high"

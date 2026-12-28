@@ -1,11 +1,13 @@
 name = "iPad layout"
-status = "inprogress"
+status = "done"
 owner = "claudia"
 description = """
 Search on the left, with what is playing and the queue always on the right. A narrow share of the screen gets the phone's layout.
 
 - Built 2026-12-26 and looked at in the simulator, upright on a 13 inch iPad and a mini
-- Still to look at: on its side, sharing the screen, and on the real iPad"""
+- Still to look at: on its side, sharing the screen, and on the real iPad
+
+- 2026-12-28: tried on the real iPad and looks great"""
 created_at = "2026-12-26T07:28:03.466267Z"
-updated_at = "2026-12-26T07:28:03.466267Z"
+updated_at = "2026-12-28T11:05:44.108704Z"
 tags = ["ui"]
