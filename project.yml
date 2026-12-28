@@ -20,6 +20,12 @@ targets:
         CFBundleDisplayName: Segue
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        # Siri hears the name as the scooter.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Segway
+            INAlternativeAppNamePronunciationHint: segway
+          - INAlternativeAppName: Segue Player
+            INAlternativeAppNamePronunciationHint: segway player
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

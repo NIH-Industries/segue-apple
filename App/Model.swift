@@ -5,6 +5,9 @@ import SegueKit
 @MainActor
 @Observable
 final class Model {
+    /// One for the screens and Siri alike, whichever comes first.
+    static let shared = Result { try Model() }
+
     let library = Library()
     let player: Player
     let covers: Covers

@@ -20,6 +20,21 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Segway</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>segway</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Segue Player</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>segway player</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>

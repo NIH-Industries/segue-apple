@@ -15,4 +15,5 @@
 - Turn the phone on its side for a big cover and buttons, as in a car
 - Keep Last.fm's page open the first time you sign in, and check the key and secret before offering to
 - Carry on into a track with a different sample rate, or in mono, rather than crashing
+- Ask Siri to shuffle, play, pause or skip
 - Have an icon

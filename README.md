@@ -34,6 +34,11 @@ The shuffle button plays the whole collection at random until it's turned off, l
 quality chosen in settings. Anything queued by hand goes ahead of the random tracks. It downloads ten tracks ahead
 rather than three, to last through places with no signal.
 
+## Siri
+
+"Shuffle Segue" plays at random without opening the app. "Play Segue", "Pause Segue" and "Next track on Segue" work
+too, and all four are in the Shortcuts app. If Siri mishears the name, "Segue Player" is harder to get wrong.
+
 ## Scrobbling
 
 Sign in to Last.fm in the settings with an API key and secret, which can be the same ones segue uses. They are

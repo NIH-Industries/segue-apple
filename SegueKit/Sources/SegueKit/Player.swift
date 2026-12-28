@@ -148,6 +148,8 @@ public final class Player {
     }
 
     public func pause() {
+        // Asked for while Siri has interrupted, it shouldn't resume afterwards.
+        interrupted = false
         guard isPlaying else { return }
         cancelFollow()
         finishRamps()
@@ -459,8 +461,9 @@ public final class Player {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if type == .began {
-                    self.interrupted = self.isPlaying
+                    let wasPlaying = self.isPlaying
                     self.pause()
+                    self.interrupted = wasPlaying
                 } else if type == .ended {
                     if self.interrupted, options?.contains(.shouldResume) == true { self.play() }
                     self.interrupted = false

@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct SegueApp: App {
-    @State private var model = Result { try Model() }
+    private let model = Model.shared
 
     var body: some Scene {
         WindowGroup {
