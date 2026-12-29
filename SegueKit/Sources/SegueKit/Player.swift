@@ -434,6 +434,9 @@ public final class Player {
             if !engine.isRunning {
                 engineStarted = mach_absolute_time()
                 try engine.start()
+                #if os(macOS)
+                output = OutputDevice.current
+                #endif
             }
             return true
         } catch {
@@ -449,7 +452,12 @@ public final class Player {
         // on from the same place through whatever it is now.
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.isPlaying, !self.engine.isRunning else { return }
+                guard let self, self.isPlaying else { return }
+                #if os(macOS)
+                // Headphones pulled out: don't carry on through the speakers.
+                if let output = self.output, !output.isConnected { return self.pause() }
+                #endif
+                guard !self.engine.isRunning else { return }
                 self.pause()
                 self.play()
             }
@@ -479,6 +487,10 @@ public final class Player {
     }
 
     @ObservationIgnored private var interrupted = false
+    #if os(macOS)
+    /// What it was playing through when it last started.
+    @ObservationIgnored private var output: OutputDevice?
+    #endif
 
     /// Whether audio is really being pulled through. An engine that has only
     /// just been started, or has stalled, raises an exception when a node is

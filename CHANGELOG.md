@@ -17,3 +17,4 @@
 - Carry on into a track with a different sample rate, or in mono, rather than crashing
 - Ask Siri to shuffle, play, pause or skip
 - Have an icon
+- Play from the menu bar on a Mac

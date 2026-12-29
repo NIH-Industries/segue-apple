@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: name.ryall
   deploymentTarget:
     iOS: "18.0"
+    macOS: "15.0"
 packages:
   SegueKit:
     path: SegueKit
@@ -12,6 +13,7 @@ targets:
     platform: iOS
     sources:
       - App
+      - Shared
     dependencies:
       - package: SegueKit
     info:
@@ -47,4 +49,42 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: KP8KF4FKHT
+  SegueMac:
+    type: application
+    platform: macOS
+    sources:
+      - Mac
+      - Shared
+    dependencies:
+      - package: SegueKit
+    info:
+      path: Mac/Info.plist
+      properties:
+        CFBundleDisplayName: Segue
+        # Only in the menu bar, not the Dock.
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.music
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Mac/Segue.entitlements
+      properties:
+        # Which also keeps its downloads and library in a folder of their own.
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue-mac
+        PRODUCT_NAME: Segue
+        PRODUCT_MODULE_NAME: SegueMac
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: true
+        # The same one every time, or the keychain asks again after each build.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Developer ID Application
         DEVELOPMENT_TEAM: KP8KF4FKHT

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Builds the Mac app and puts it in /Applications, in place of the one that's there.
+#
+#     bin/install-mac          build and install
+#     bin/install-mac build    only build
+cd "$(dirname "$0")/.." || exit 1
+xcodegen generate --quiet || exit 1
+xcodebuild -quiet -project Segue.xcodeproj -scheme SegueMac -configuration Release -derivedDataPath tmp/build-mac build || exit 1
+built="tmp/build-mac/Build/Products/Release/Segue.app"
+[ "$1" = build ] && { echo "$built"; exit; }
+app="/Applications/Segue.app"
+if [ -d "$app" ] && [ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" != name.ryall.segue-mac ]; then
+  echo "$app is something else"; exit 1
+fi
+pkill -f "^$app/Contents/MacOS/Segue"
+rsync -a --delete "$built/" "$app/" && open "$app"

@@ -1,7 +1,7 @@
 import MediaPlayer
 import SegueKit
 
-/// The lock screen, control centre and headphone buttons.
+/// The lock screen, control centre and headphone buttons, and a Mac's media keys.
 @MainActor
 final class RemoteControls {
     private let player: Player
@@ -35,6 +35,10 @@ final class RemoteControls {
 
     private func update() {
         let center = MPNowPlayingInfoCenter.default()
+        #if os(macOS)
+        // A phone goes by the audio, but a Mac has to be told.
+        center.playbackState = player.isPlaying ? .playing : player.current == nil ? .stopped : .paused
+        #endif
         guard let track = player.current?.track else {
             // Kept while the next track is on its way, so the controls stay put.
             if !player.isWaiting { center.nowPlayingInfo = nil }
@@ -65,7 +69,7 @@ final class RemoteControls {
     private var artwork: MPMediaItemArtwork?
 
     /// Not on the main actor, since the system asks for the image on a thread of its own.
-    private nonisolated static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+    private nonisolated static func artwork(_ image: PlatformImage) -> MPMediaItemArtwork {
         MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 }

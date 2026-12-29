@@ -7,9 +7,10 @@
 - [More places to keep the music](more-places-to-keep-the-music.toml) — priority: low · tags: `storage`
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 
-## In Progress (1)
+## In Progress (2)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
+- [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 
 ## Done (10)
 

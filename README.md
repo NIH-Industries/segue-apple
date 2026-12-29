@@ -1,6 +1,6 @@
-# Segue for iOS
+# Segue for iOS and the Mac
 
-Plays a [segue](https://github.com/markryall/segue) collection on a phone or an iPad, straight from the Backblaze B2 bucket
+Plays a [segue](https://github.com/markryall/segue) collection on a phone, an iPad or a Mac, straight from the Backblaze B2 bucket
 it's mirrored to. Tracks crossfade or cut from one to the next, and play at an even loudness, going by what
 `segue analyse` found.
 
@@ -16,6 +16,25 @@ Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 In the app's settings, enter a B2 application key that can only read, and only the music bucket. A key that can
 reach every bucket is refused. It's kept in the keychain.
 
+## On the Mac
+
+    bin/install-mac
+
+It lives in the menu bar, and doesn't need the terminal segue or its library. Click the icon to search, see the queue
+and what is playing; right click it for a menu. It's signed with a Developer ID, so change `CODE_SIGN_IDENTITY` and
+`DEVELOPMENT_TEAM` in `project.yml` to your own.
+
+| Key | What it does |
+| --- | --- |
+| ↑ ↓ | choose a track |
+| ↩ | queue it |
+| ⌥↩ | play it next |
+| ⌘↩ | queue its album |
+| esc | clear the search, and then close |
+
+The media keys and Control Centre work too. It pauses when the headphones are unplugged or the Mac goes to sleep.
+There's no Siri on the Mac yet.
+
 ## The library
 
 The app fetches the library and covers from the bucket, where segue puts them:
@@ -26,7 +45,7 @@ The app fetches the library and covers from the bucket, where segue puts them:
     segue quality       # how good each track sounds
     segue publish       # puts them beside the music, for the next sync to take along
 
-It looks for a newer one whenever it's opened, and carries on with the one it has when there's no signal.
+It looks for a newer one whenever it's opened, and every hour on a Mac, and carries on with the one it has when there's no signal.
 
 ## Random play
 
@@ -59,14 +78,14 @@ build these environment variables are read at launch:
 | `SEGUE_QUEUE` | words to search for, queueing the first five tracks found |
 | `SEGUE_RANDOM` | starts playing at random |
 | `SEGUE_SEARCH` | words to start with in the search box |
-| `SEGUE_SHOW_QUEUE` | starts with the queue open |
+| `SEGUE_SHOW_QUEUE` | starts with the queue open, or the popover on a Mac |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
 | `SEGUE_MUTE` | plays silently |
 
 ## How it works
 
-`SegueKit` is everything but the screens. Tracks are downloaded whole, the next three ahead of time, into a cache
+`SegueKit` is everything but the screens. `App` is the phone and iPad, `Mac` is the Mac, and `Shared` is what they have in common. Tracks are downloaded whole, the next three ahead of time, into a cache
 of up to 5GB. Two decks on an `AVAudioEngine` take turns to play them. The rules for where tracks start, stop and
 hand over are ported from segue's `cues.rb`, `transitions.rb` and `loudness.rb`.
 

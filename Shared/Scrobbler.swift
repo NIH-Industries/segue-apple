@@ -1,8 +1,10 @@
 import Foundation
 import Observation
-import SafariServices
 import SegueKit
 import SwiftUI
+#if os(iOS)
+import SafariServices
+#endif
 
 /// Tells Last.fm what is playing and what has been listened to.
 @MainActor
@@ -126,6 +128,12 @@ final class Scrobbler {
 }
 
 struct ScrobblingSection: View {
+    #if os(macOS)
+    private static let signInHelp = "Your key is saved. Sign in, allow access on the page that opens, then come back here."
+    #else
+    private static let signInHelp = "Your key is saved. Sign in, allow access on the page that opens, then close it."
+    #endif
+
     @Environment(Scrobbler.self) private var scrobbler
     @State private var apiKey = ""
     @State private var secret = ""
@@ -160,12 +168,11 @@ struct ScrobblingSection: View {
             if let problem = scrobbler.problem {
                 Text(problem).foregroundStyle(.red)
             } else if scrobbler.session == nil {
-                Text(scrobbler.hasKeys ? "Your key is saved. Sign in, allow access on the page that opens, then close it."
+                Text(scrobbler.hasKeys ? ScrobblingSection.signInHelp
                     : "Enter the key and secret of a Last.fm API account.")
             }
         }
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        .plainTyping()
     }
 
     private func busily(_ work: @escaping () async -> Void) {
@@ -185,14 +192,40 @@ extension View {
         return sheet(item: $scrobbler.approval) {
             Task { await scrobbler.finishSignIn() }
         } content: { approval in
+            #if os(macOS)
+            BrowserView(url: approval.url)
+            #else
             SafariView(url: approval.url).ignoresSafeArea()
+            #endif
         }
     }
 }
 
+#if os(macOS)
+/// Last.fm's page opens in the browser, and this waits for it to be dealt with there.
+private struct BrowserView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    let url: URL
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Allow access on Last.fm's page in your browser, then carry on here.").multilineTextAlignment(.center)
+            HStack {
+                Button("Open it again") { openURL(url) }
+                Button("Carry on") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(width: 320)
+        .onAppear { openURL(url) }
+    }
+}
+#else
 private struct SafariView: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
+#endif

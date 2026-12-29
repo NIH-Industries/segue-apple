@@ -1,0 +1,28 @@
+name = "Mac app in the menu bar"
+status = "inprogress"
+owner = "claudia"
+description = """
+The same player on the Mac, straight from Backblaze and nothing to do with the terminal segue. It lives in the menu bar and has no Dock icon.
+
+- A second target here, with SegueKit and what isn't a screen shared with the phone
+- Search, the queue, random play and what is playing in a popover, worked from the keyboard
+- Settings in a window of their own
+- Media keys and Control Centre
+- Pulling the headphones out pauses rather than carrying on through the speakers
+
+Left for later: Siri and Shortcuts, a shortcut that opens it from anywhere, opening at login.
+
+
+- Built 2026-12-29 and tried against `bin/fake-b2`, muted: fetching the library, playing, search, the keys and settings
+- [ ] A real key in the settings, and it's still there after a restart
+- [ ] Signing in to Last.fm through the browser
+- [ ] Media keys and Control Centre
+- [ ] Pull the headphones out, and turn the AirPods off, while it plays
+- [ ] Close the lid while it plays
+- [ ] Drag the queue about, and the menu on a right click"""
+created_at = "2026-12-29T02:21:47.860826Z"
+updated_at = "2026-12-29T02:25:36.008650Z"
+tags = [
+    "mac",
+    "ui",
+]
