@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if let player = model?.player {
             menu.autoenablesItems = false
             add(to: menu, player.isPlaying ? "Pause" : "Play", #selector(toggle)).isEnabled = player.current != nil || !player.queue.isEmpty
+            add(to: menu, "Back", #selector(back)).isEnabled = player.canGoBack
             add(to: menu, "Skip", #selector(skip)).isEnabled = player.current != nil || !player.queue.isEmpty
             let random = add(to: menu, "Random Play", #selector(toggleRandom))
             random.state = player.isRandom ? .on : .off
@@ -130,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func toggle() { model?.player.toggle() }
+    @objc private func back() { model?.player.back() }
     @objc private func skip() { model?.player.skip() }
     @objc private func toggleRandom() { model.map { $0.player.playRandom(!$0.player.isRandom) } }
     @objc private func willSleep() { model?.player.pause() }

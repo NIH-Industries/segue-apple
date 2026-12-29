@@ -17,6 +17,7 @@ final class RemoteControls {
         on(center.pauseCommand) { $0.pause() }
         on(center.togglePlayPauseCommand) { $0.toggle() }
         on(center.nextTrackCommand) { $0.skip() }
+        on(center.previousTrackCommand) { $0.back() }
         center.changePlaybackPositionCommand.addTarget { [weak player] event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let time = event.positionTime

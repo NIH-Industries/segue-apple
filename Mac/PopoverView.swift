@@ -202,7 +202,9 @@ private struct NowPlayingView: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
+            Button("Back", systemImage: "backward.fill") { player.back() }
+                .disabled(!player.canGoBack)
             Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
                 .disabled(player.current == nil && player.queue.isEmpty)
             Button("Skip", systemImage: "forward.fill") { player.skip() }

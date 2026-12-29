@@ -18,3 +18,4 @@
 - Ask Siri to shuffle, play, pause or skip
 - Have an icon
 - Play from the menu bar on a Mac
+- Go back to the start of a track, or to the one before

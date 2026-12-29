@@ -32,7 +32,8 @@ and what is playing; right click it for a menu. It's signed with a Developer ID,
 | ⌘↩ | queue its album |
 | esc | clear the search, and then close |
 
-The media keys and Control Centre work too. It pauses when the headphones are unplugged or the Mac goes to sleep.
+The media keys and Control Centre work too. Going back starts the track again, or goes to the one before in its first
+three seconds. It pauses when the headphones are unplugged or the Mac goes to sleep.
 There's no Siri on the Mac yet.
 
 ## The library

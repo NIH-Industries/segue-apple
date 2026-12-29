@@ -24,6 +24,11 @@ public final class Player {
     /// Keeps the queue topped up with tracks picked at random.
     public private(set) var isRandom = false
 
+    /// What has been played, the latest last, which is whatever is playing now.
+    private var played: [Item] = []
+
+    /// Somewhere to go back to, if only the start of this track.
+    public var canGoBack: Bool { current != nil || !played.isEmpty }
     public var isWaiting: Bool { isPlaying && current == nil && !queue.isEmpty }
 
     /// Picks this many tracks at random, none of them from the keys given.
@@ -50,6 +55,8 @@ public final class Player {
     private static let randomAhead = 10
     /// How many tracks go by before random play may pick one again.
     private static let remembered = 500
+    /// Going back any later than this starts the same track again.
+    private static let restartAfter = 3.0
 
     private let log = Logger(subsystem: "name.ryall.segue", category: "player")
     private let library: Library
@@ -184,14 +191,37 @@ public final class Player {
             crossfade(to: next, Cues.Fades(fadeIn: Cues.crossfade, fadeOut: Cues.crossfade))
         } else {
             // Nothing to fade up yet, so it starts once it has been fetched.
-            deck.stop()
-            resuming = false
-            current = nil
-            position = 0
-            duration = 0
+            clearCurrent()
             if !isPlaying { play() }
         }
         onChange()
+    }
+
+    /// To the start of this track, or the one before when it has only just begun.
+    /// This one is then next, so that skipping comes back to it.
+    public func back() {
+        if current != nil, position - cues.start > Player.restartAfter { return seek(to: cues.start) }
+        guard let previous = played.last(where: { $0.id != current?.id }) else { return seek(to: cues.start) }
+        cancelFollow()
+        finishRamps()
+        played.removeAll { $0.id == previous.id || $0.id == current?.id }
+        queue.insert(contentsOf: [previous] + (current.map { [$0] } ?? []), at: 0)
+        clearCurrent()
+        // Most likely still on disk, so it needn't wait its turn behind a download.
+        Task { [weak self, fetch] in
+            guard let file = try? await fetch(previous.track), let self, self.queue.contains(previous) else { return }
+            self.files[previous.id] = file
+        }
+        if isPlaying { fill() } else { play() }
+        onChange()
+    }
+
+    private func clearCurrent() {
+        deck.stop()
+        resuming = false
+        current = nil
+        position = 0
+        duration = 0
     }
 
     /// Has another go at whatever was refused, with a new key for instance.
@@ -308,6 +338,7 @@ public final class Player {
         queue.removeAll { $0.id == item.id }
         files[item.id] = nil
         current = item
+        played = (played + [item]).suffix(Player.remembered)
         cues = loaded
         recent = (recent + [item.track.key]).suffix(Player.remembered)
         position = loaded.start

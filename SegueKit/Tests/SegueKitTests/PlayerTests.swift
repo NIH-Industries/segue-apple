@@ -142,6 +142,60 @@ import Testing
         #expect(player.current == nil && !player.isPlaying)
     }
 
+    @Test func goesBackToTheStartAndThenToTheTrackBefore() async throws {
+        let file = try Self.tone(0.5, seconds: 20)
+        let player = Player(library: try makeLibrary(), muted: true) { _ in file }
+        #expect(!player.canGoBack)
+        player.back()
+        #expect(!player.isPlaying)
+
+        player.add([track("a.wav", 20), track("b.wav", 20), track("c.wav", 20)])
+        try await until { player.current?.track.key == "a.wav" && player.position > 0.2 }
+        // Nothing before it, so there's only its own start.
+        player.back()
+        #expect(player.current?.track.key == "a.wav" && player.position == 0)
+
+        player.skip()
+        try await until { player.current?.track.key == "b.wav" }
+        player.seek(to: 8)
+        try await until { player.position > 8.2 }
+        player.back()
+        #expect(player.current?.track.key == "b.wav" && player.position == 0)
+        player.back()
+        try await until { player.current?.track.key == "a.wav" }
+        #expect(player.queue.map(\.track.key) == ["b.wav", "c.wav"])
+
+        // Forward again, and back from paused.
+        player.skip()
+        try await until { player.current?.track.key == "b.wav" }
+        player.pause()
+        player.back()
+        try await until { player.current?.track.key == "a.wav" && player.isPlaying }
+
+        // What has finished can still be gone back to.
+        player.remove(at: [0, 1])
+        player.skip()
+        #expect(player.current == nil && !player.isPlaying && player.canGoBack)
+        player.back()
+        try await until { player.current?.track.key == "a.wav" }
+        player.pause()
+    }
+
+    @Test func goingBackDoesntWaitForADownload() async throws {
+        let file = try Self.tone(0.5, seconds: 20)
+        let player = Player(library: try makeLibrary(), muted: true) { track in
+            if track.key == "slow.wav" { try await Task.sleep(for: .seconds(30)) }
+            return file
+        }
+        player.add([track("a.wav", 20), track("b.wav", 20), track("slow.wav", 20)])
+        try await until { player.current?.track.key == "a.wav" && player.position > 0.2 }
+        player.skip()
+        try await until { player.current?.track.key == "b.wav" }
+        player.back()
+        try await until(3) { player.current?.track.key == "a.wav" }
+        player.pause()
+    }
+
     @Test func keepsTheQueueWhenTheKeyIsRefusedAndPlaysOnceItIsnt() async throws {
         let file = try Self.tone(0.5, seconds: 10)
         let allowed = Flag()
