@@ -83,6 +83,11 @@ struct SidewaysView: View {
 
     private var transport: some View {
         HStack(spacing: 16) {
+            Button { player.back() } label: {
+                Label("Back", systemImage: "backward.fill").frame(maxWidth: .infinity, minHeight: 64)
+            }
+            .buttonStyle(.bordered)
+            .disabled(!player.canGoBack)
             Button { player.toggle() } label: {
                 Label(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill")
                     .frame(maxWidth: .infinity, minHeight: 64)

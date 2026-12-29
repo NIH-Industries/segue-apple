@@ -41,6 +41,9 @@ struct TransportButtons: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            Button("Back", systemImage: "backward.fill") { player.back() }
+                .frame(width: 44, height: 44)
+                .disabled(!player.canGoBack)
             Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
                 .frame(width: 44, height: 44)
             Button("Skip", systemImage: "forward.fill") { player.skip() }
