@@ -13,4 +13,6 @@ if [ -d "$app" ] && [ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)"
   echo "$app is something else"; exit 1
 fi
 pkill -f "^$app/Contents/MacOS/Segue"
+# It can't be opened again until it has finished quitting.
+for _ in $(seq 50); do pgrep -qf "^$app/Contents/MacOS/Segue" || break; sleep 0.1; done
 rsync -a --delete "$built/" "$app/" && open "$app"
