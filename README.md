@@ -30,6 +30,7 @@ and what is playing; right click it for a menu. It's signed with a Developer ID,
 | ↩ | queue it |
 | ⌥↩ | play it next |
 | ⌘↩ | queue its album |
+| ⌘R | start or stop random play |
 | esc | clear the search, and then close |
 
 The media keys and Control Centre work too. Going back starts the track again, or goes to the one before in its first

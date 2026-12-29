@@ -117,6 +117,8 @@ struct PopoverView: View {
                 Text(queued).lineLimit(1)
             } else if !text.isEmpty {
                 Text("↩ queue   ⌥↩ play next   ⌘↩ album")
+            } else if model.installed != nil {
+                Text(player.isRandom ? "⌘R stop random play" : "⌘R random play")
             }
             Spacer()
             Menu("More", systemImage: "gearshape") {
@@ -210,6 +212,7 @@ private struct NowPlayingView: View {
             Button("Skip", systemImage: "forward.fill") { player.skip() }
                 .disabled(player.current == nil && player.queue.isEmpty)
             Button("Random play", systemImage: "shuffle") { player.playRandom(!player.isRandom) }
+                .keyboardShortcut("r")
                 .foregroundStyle(player.isRandom ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .disabled(model.installed == nil)
                 .help(player.isRandom ? "Stop playing at random" : "Play the whole collection at random")
