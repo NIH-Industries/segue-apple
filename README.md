@@ -6,6 +6,13 @@ server it's mirrored to. Tracks crossfade or cut from one to the next, and play 
 
 Only a prototype so far: search, a queue, and playback.
 
+## Installing on a Mac
+
+    brew trust nih-industries/tap
+    brew install --cask nih-industries/tap/segue-app
+
+It needs macOS 15 or later, and starts with a demo to listen to. The iPhone and iPad app isn't in the App Store yet.
+
 ## Building
 
 Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
@@ -128,6 +135,13 @@ of up to 5GB. Two decks on an `AVAudioEngine` take turns to play them. The rules
 hand over are ported from segue's `cues.rb`, `transitions.rb` and `loudness.rb`.
 
 `bin/test` runs the tests on the Mac. The player's play for real, with the output muted, and check the recording.
+
+## Releasing
+
+Set `MARKETING_VERSION` in `project.yml` and give the version a heading in the changelog, then:
+
+    bin/release            # builds, signs and notarises the Mac app into tmp/release
+    bin/release publish    # puts that on GitHub, and the cask in ../homebrew-tap for you to push
 
 ## License
 

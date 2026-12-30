@@ -1,0 +1,53 @@
+#!/bin/sh
+# Makes a release of the Mac app, in two steps so it can be tried in between.
+#
+#     bin/release            build, sign and notarise into tmp/release
+#     bin/release publish    put it on GitHub, and update the cask in the tap
+#
+# Needs a Developer ID, and its notary credentials in the keychain as "notary".
+set -e
+cd "$(dirname "$0")/.."
+repo=NIH-Industries/segue-apple
+tap=../homebrew-tap
+out=tmp/release
+app="$out/Segue.app"
+version="$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)"
+zip="$out/Segue-$version.zip"
+notes="$(awk -v v="## $version " 'index($0, v) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md)"
+[ -n "$version" ] || { echo "no version in project.yml"; exit 1; }
+[ -n "$notes" ] || { echo "nothing in the changelog for $version"; exit 1; }
+
+if [ "$1" = publish ]; then
+  [ -f "$zip" ] || { echo "run bin/release first"; exit 1; }
+  # Only what is there for all to see, and only what was built. Goes by the files,
+  # as a commit is given another id when it's signed on its way there.
+  commit="$(git rev-parse refs/remotes/origin/main)"
+  [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit" ] || { echo "fetch first"; exit 1; }
+  [ "$(git rev-parse "$commit^{tree}")" = "$(cat "$out/tree")" ] || { echo "what was built isn't what's on main"; exit 1; }
+  printf 'Universal (Apple Silicon and Intel), macOS 15 or later.\n\n    brew install --cask nih-industries/tap/segue-app\n%s\n' "$notes" > "$out/notes.md"
+  gh release create "v$version" "$zip" -R "$repo" --target "$commit" --title "Segue $version" --notes-file "$out/notes.md"
+  sha="$(shasum -a 256 "$zip" | cut -d' ' -f1)"
+  sed -i '' -e "s/^  version \".*\"/  version \"$version\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" "$tap/Casks/segue-app.rb"
+  echo "now push $tap"
+  exit
+fi
+
+rm -rf "$out"
+xcodegen generate --quiet
+mkdir -p "$out"
+git rev-parse "$(jj log --no-graph -r @ -T commit_id)^{tree}" > "$out/tree"
+xcodebuild -quiet -project Segue.xcodeproj -scheme SegueMac -configuration Release -destination 'generic/platform=macOS' \
+  -derivedDataPath "$out/derived" ONLY_ACTIVE_ARCH=NO OTHER_CODE_SIGN_FLAGS=--timestamp CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+ditto "$out/derived/Build/Products/Release/Segue.app" "$app"
+[ "$(defaults read "$PWD/$app/Contents/Info" CFBundleShortVersionString)" = "$version" ] || { echo "the app has another version"; exit 1; }
+case "$(lipo -archs "$app/Contents/MacOS/Segue")" in
+  "x86_64 arm64" | "arm64 x86_64") ;;
+  *) echo "the app isn't universal"; exit 1 ;;
+esac
+codesign --verify --strict --deep "$app"
+ditto -c -k --keepParent "$app" "$out/notarise.zip"
+xcrun notarytool submit "$out/notarise.zip" --keychain-profile notary --wait
+xcrun stapler staple "$app"
+spctl --assess --type execute --verbose "$app"
+ditto -c -k --keepParent "$app" "$zip"
+echo "$zip"

@@ -4,6 +4,11 @@ options:
   deploymentTarget:
     iOS: "18.0"
     macOS: "15.0"
+settings:
+  base:
+    # The one version, for the phone and the Mac alike. bin/release goes by it.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
 packages:
   SegueKit:
     path: SegueKit
@@ -20,6 +25,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Segue
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         # Siri hears the name as the scooter.
@@ -43,8 +50,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -62,6 +67,8 @@ targets:
       path: Mac/Info.plist
       properties:
         CFBundleDisplayName: Segue
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only in the menu bar, not the Dock.
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.music
@@ -79,8 +86,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue-mac
         PRODUCT_NAME: Segue
         PRODUCT_MODULE_NAME: SegueMac
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: true
