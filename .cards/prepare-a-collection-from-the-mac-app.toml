@@ -1,0 +1,15 @@
+name = "Prepare a collection from the Mac app"
+status = "todo"
+description = """
+Pick a folder, press go, and no terminal at all. For everyone, once it works for the nerds.
+
+- Uses the Rust that segue setup does, so that has to be a library with a thin command line on top
+- Sandboxed, so it can only read a folder it's been given, and can't run ffmpeg or rclone from elsewhere"""
+created_at = "2026-12-30T13:45:05.415261Z"
+updated_at = "2026-12-30T13:45:05.415261Z"
+tags = [
+    "mac",
+    "library",
+]
+priority = "low"
+blocked_by = ["Scan a code to add a source"]

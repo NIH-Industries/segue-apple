@@ -2,12 +2,14 @@
 
 # segue-apple
 
-## Todo (4)
+## Todo (6)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
-- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: medium · tags: `docs`
+- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: high · tags: `docs`
 - [Shared test cases for the playing rules](shared-test-cases-for-the-playing-rules.toml) — priority: medium · tags: `tests`, `player`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player` · 🔒 blocked by: Shared test cases for the playing rules
+- [Scan a code to add a source](scan-a-code-to-add-a-source.toml) — priority: medium · tags: `ui`, `storage` · 🔒 blocked by: Explain how to set up a collection
+- [Prepare a collection from the Mac app](prepare-a-collection-from-the-mac-app.toml) — priority: low · tags: `mac`, `library` · 🔒 blocked by: Scan a code to add a source
 
 ## In Progress (4)
 

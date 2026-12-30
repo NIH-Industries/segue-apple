@@ -1,12 +1,15 @@
 name = "Explain how to set up a collection"
 status = "todo"
 description = """
-The hard part for anyone else: installing segue, scanning, analysing, publishing, and getting it all somewhere private.
+Someone installs the app, hears the demo, and has no idea what to do next. For people happy in a terminal to begin with, and everyone eventually.
 
-- A page to follow, one route recommended from start to finish, and a link to it in the app's settings
-- Say plainly not to put a collection on the internet without a password or key"""
+- A page with one route from start to finish: today's Ruby segue, ffmpeg and rclone, and Backblaze B2. S3 and a web address go under other ways
+- Two keys: one that uploads and stays on the computer, and a read-only one for the app
+- Say it can be played before it's analysed, if that's so, as analysing takes hours
+- Say plainly not to put a collection on the internet without a password or key
+- Play your own music, in the app while it's on the demo. A phone says it takes the computer the music is on, and has a link to send there. A Mac opens the page
+- Note which steps hurt, as segue setup should do away with them"""
 created_at = "2026-12-30T12:50:39.107569Z"
-updated_at = "2026-12-30T12:50:39.107569Z"
+updated_at = "2026-12-30T13:45:05.400682Z"
 tags = ["docs"]
-priority = "medium"
-blocked_by = ["Demo collection"]
+priority = "high"
