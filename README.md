@@ -134,7 +134,8 @@ build these environment variables are read at launch:
 
 `SegueKit` is everything but the screens. `App` is the phone and iPad, `Mac` is the Mac, and `Shared` is what they have in common. Tracks are downloaded whole, the next three ahead of time, into a cache
 of up to 5GB. Two decks on an `AVAudioEngine` take turns to play them. The rules for where tracks start, stop and
-hand over are ported from segue's `cues.rb`, `transitions.rb` and `loudness.rb`.
+hand over are ported from segue's `cues.rb`, `transitions.rb` and `loudness.rb`, and tested against the answers it gives in
+`playing-rules.json`, a copy of the one in its `spec/fixtures`. `bin/test` says when the copy is out of date.
 
 `bin/test` runs the tests on the Mac. The player's play for real, with the output muted, and check the recording.
 

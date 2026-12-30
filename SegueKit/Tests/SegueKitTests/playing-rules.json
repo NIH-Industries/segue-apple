@@ -1,0 +1,379 @@
+{
+  "cues": [
+    {
+      "marks": {},
+      "overlap": 5,
+      "name": "no marks",
+      "length": 200,
+      "position": 195,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 200.0,
+        "handover": 195.0,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "cue_in": 2.5,
+        "segue": 186,
+        "cue_out": 192
+      },
+      "overlap": 5,
+      "name": "every mark",
+      "length": 200,
+      "position": 186,
+      "expect": {
+        "start": 2.5,
+        "finish": 192,
+        "length": 189.5,
+        "handover": 186,
+        "handover_without_overlap": 192,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 6
+      }
+    },
+    {
+      "marks": {
+        "segue": 186,
+        "cue_out": 192
+      },
+      "overlap": 5,
+      "name": "skipped just before cue out",
+      "length": 200,
+      "position": 191.8,
+      "expect": {
+        "start": 0.0,
+        "finish": 192,
+        "length": 192.0,
+        "handover": 186,
+        "handover_without_overlap": 192,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 1.0
+      }
+    },
+    {
+      "marks": {
+        "cue_in": 3
+      },
+      "overlap": 5,
+      "name": "only a cue in",
+      "length": 200,
+      "position": 195,
+      "expect": {
+        "start": 3.0,
+        "finish": 200.0,
+        "length": 197.0,
+        "handover": 195.0,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "cue_out": 150
+      },
+      "overlap": 5,
+      "name": "only a cue out",
+      "length": 200,
+      "position": 145,
+      "expect": {
+        "start": 0.0,
+        "finish": 150,
+        "length": 150.0,
+        "handover": 145,
+        "handover_without_overlap": 150,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "segue": 190
+      },
+      "overlap": 5,
+      "name": "fades out to the end of the file",
+      "length": 200,
+      "position": 190,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 200.0,
+        "handover": 190,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 10.0
+      }
+    },
+    {
+      "marks": {
+        "segue": 200
+      },
+      "overlap": 5,
+      "name": "cuts at the end",
+      "length": 200,
+      "position": 200,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 200.0,
+        "handover": 200,
+        "handover_without_overlap": 200.0,
+        "cut": true,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "segue": 179.6,
+        "cue_out": 180.4
+      },
+      "overlap": 5,
+      "name": "cuts just short of cue out",
+      "length": 200,
+      "position": 179.6,
+      "expect": {
+        "start": 0.0,
+        "finish": 180.4,
+        "length": 180.4,
+        "handover": 179.6,
+        "handover_without_overlap": 180.4,
+        "cut": true,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "segue": 199
+      },
+      "overlap": 5,
+      "name": "cuts exactly a second short",
+      "length": 200,
+      "position": 199,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 200.0,
+        "handover": 199,
+        "handover_without_overlap": 200.0,
+        "cut": true,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "segue": 198.5
+      },
+      "overlap": 5,
+      "name": "fades just over a second short",
+      "length": 200,
+      "position": 198.5,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 200.0,
+        "handover": 198.5,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 1.5
+      }
+    },
+    {
+      "marks": {
+        "segue": 180,
+        "cue_out": 150
+      },
+      "overlap": 5,
+      "name": "starts the next after cue out",
+      "length": 200,
+      "position": 150,
+      "expect": {
+        "start": 0.0,
+        "finish": 150,
+        "length": 150.0,
+        "handover": 150,
+        "handover_without_overlap": 150,
+        "cut": true,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "cue_in": 10,
+        "segue": 5
+      },
+      "overlap": 5,
+      "name": "starts the next before cue in",
+      "length": 200,
+      "position": 10,
+      "expect": {
+        "start": 10.0,
+        "finish": 200.0,
+        "length": 190.0,
+        "handover": 10.0,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 190.0
+      }
+    },
+    {
+      "marks": {
+        "cue_in": 100,
+        "cue_out": 50
+      },
+      "overlap": 5,
+      "name": "stops before it starts",
+      "length": 200,
+      "position": 100,
+      "expect": {
+        "start": 100.0,
+        "finish": 100.0,
+        "length": 0.0,
+        "handover": 100.0,
+        "handover_without_overlap": 100.0,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {},
+      "overlap": 5,
+      "name": "shorter than the overlap",
+      "length": 3,
+      "position": 0,
+      "expect": {
+        "start": 0.0,
+        "finish": 3.0,
+        "length": 3.0,
+        "handover": 0.0,
+        "handover_without_overlap": 3.0,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    }
+  ],
+  "loudness": [
+    {
+      "target": -16.0,
+      "name": "loud",
+      "lufs": -8.0,
+      "peak": 0.0,
+      "expect": {
+        "gain": -8.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "already on target",
+      "lufs": -16.0,
+      "peak": -1.0,
+      "expect": {
+        "gain": 0.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "quiet, with room",
+      "lufs": -22.0,
+      "peak": -9.0,
+      "expect": {
+        "gain": 6.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "quiet, held back by its peak",
+      "lufs": -20.0,
+      "peak": -2.5,
+      "expect": {
+        "gain": 1.5
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "quiet, with its peak inside the headroom",
+      "lufs": -20.0,
+      "peak": -0.5,
+      "expect": {
+        "gain": 0.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "quiet, with a peak at full scale",
+      "lufs": -20.0,
+      "peak": 0.0,
+      "expect": {
+        "gain": 0.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "too quiet to turn all the way up",
+      "lufs": -40.0,
+      "peak": -30.0,
+      "expect": {
+        "gain": 12.0
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "rounds a half up away from zero",
+      "lufs": -22.25,
+      "peak": -20.0,
+      "expect": {
+        "gain": 6.3
+      }
+    },
+    {
+      "target": -16.0,
+      "name": "rounds a half down away from zero",
+      "lufs": -9.75,
+      "peak": 0.0,
+      "expect": {
+        "gain": -6.3
+      }
+    },
+    {
+      "target": -14.0,
+      "name": "another target",
+      "lufs": -20.0,
+      "peak": -9.0,
+      "expect": {
+        "gain": 6.0
+      }
+    }
+  ]
+}

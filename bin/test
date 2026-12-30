@@ -2,6 +2,10 @@
 # The player's tests listen to real playback, so each gets a process of its own
 # and they run side by side. Everything else is quick.
 cd "$(dirname "$0")/../SegueKit" || exit 1
+# Only a warning, since segue may be part way through changing.
+rules=../../segue/spec/fixtures/playing-rules.json
+[ ! -f "$rules" ] || cmp -s "$rules" Tests/SegueKitTests/playing-rules.json ||
+    echo "warning: segue's playing rules have changed - copy $rules to SegueKit/Tests/SegueKitTests"
 swift build --build-tests || exit 1
 logs="$(mktemp -d)"
 suites="CuesTests|ScrobbleTests|LoudnessTests|LibraryTests|LibraryStoreTests|SourceTests|TrackCacheTests|DownloadsTests|ReachabilityTests|OutputDeviceTests"

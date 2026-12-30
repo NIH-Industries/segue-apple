@@ -7,7 +7,8 @@ let package = Package(
     products: [.library(name: "SegueKit", targets: ["SegueKit"])],
     targets: [
         .target(name: "SegueKit"),
-        .testTarget(name: "SegueKitTests", dependencies: ["SegueKit"]),
+        .testTarget(name: "SegueKitTests", dependencies: ["SegueKit"],
+                    resources: [.copy("playing-rules.json")]),
     ],
     swiftLanguageModes: [.v5]
 )
