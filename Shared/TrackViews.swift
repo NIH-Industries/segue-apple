@@ -71,7 +71,7 @@ struct PositionSlider: View {
     }
 }
 
-/// Until there is a library, which takes a key and a download.
+/// Until there is a library, which takes a download.
 struct NoLibraryView: View {
     @Environment(Model.self) private var model
     let openSettings: () -> Void
@@ -83,14 +83,10 @@ struct NoLibraryView: View {
             ContentUnavailableView {
                 Label("No library yet", systemImage: "music.note.list")
             } description: {
-                Text(model.credentials == nil ? "Add a Backblaze key and it will be fetched from there."
-                    : model.updateProblem ?? "It hasn't been fetched yet.")
+                Text(model.updateProblem ?? "It hasn't been fetched yet.")
             } actions: {
-                if model.credentials == nil {
-                    Button("Open settings", action: openSettings)
-                } else {
-                    Button("Try again") { Task { await model.update() } }
-                }
+                Button("Try again") { Task { await model.update() } }
+                Button("Choose where the music is", action: openSettings)
             }
         }
     }

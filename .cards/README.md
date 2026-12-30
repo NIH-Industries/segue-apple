@@ -2,14 +2,16 @@
 
 # segue-ios
 
-## Todo (2)
+## Todo (3)
 
-- [More places to keep the music](more-places-to-keep-the-music.toml) — priority: low · tags: `storage`
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
+- [Demo collection](demo-collection.toml) — priority: medium · tags: `storage`, `appstore`
+- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: medium · tags: `docs` · 🔒 blocked by: Demo collection
 
-## In Progress (3)
+## In Progress (4)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
+- [More places to keep the music](more-places-to-keep-the-music.toml) — owner: claudia · priority: low · tags: `storage`
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 - [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 

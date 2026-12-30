@@ -1,0 +1,16 @@
+name = "Demo collection"
+status = "todo"
+description = """
+About 25 CC0 or CC BY tracks at https://nih-industries.github.io/segue-demo, so there's something to play without a key, for App Store review above all.
+
+- The repo is NIH-Industries/segue-demo, which is where Source.demoAddress points
+- Only ever make it with bin/publish-demo, which keeps it apart from the real library
+- An index.html crediting each track: title, artist, source, licence and any changes. The app links to it
+- Leave out ND and NC licences"""
+created_at = "2026-12-30T12:50:39.103148Z"
+updated_at = "2026-12-30T12:55:32.373477Z"
+tags = [
+    "storage",
+    "appstore",
+]
+priority = "medium"

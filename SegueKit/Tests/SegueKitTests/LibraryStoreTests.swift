@@ -17,7 +17,7 @@ import Testing
         func download(_ key: String) throws -> URL {
             requests.append((key as NSString).lastPathComponent)
             let file = directory.appending(path: key)
-            guard FileManager.default.fileExists(atPath: file.path) else { throw B2Error.notFound(key) }
+            guard FileManager.default.fileExists(atPath: file.path) else { throw SourceError.notFound(key) }
             let copy = try temporaryDirectory().appending(path: "download")
             try FileManager.default.copyItem(at: file, to: copy)
             return copy

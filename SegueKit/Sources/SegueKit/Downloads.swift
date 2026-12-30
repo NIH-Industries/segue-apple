@@ -107,6 +107,12 @@ public final class Downloads {
         fill()
     }
 
+    /// For good, as another is to take its place. What was waiting still will be the next time it's opened.
+    public func stop() {
+        fetching?.cancel()
+        waiting = []
+    }
+
     /// One at a time, to leave some of the signal for what is playing.
     private func fill() {
         guard !isOffline, fetching == nil, !waiting.isEmpty else { return }
@@ -121,14 +127,14 @@ public final class Downloads {
                     wait = 2
                 } catch {
                     if Task.isCancelled { return }
-                    if case B2Error.notFound = error {
+                    if case SourceError.notFound = error {
                         self.waiting.removeAll { $0.key == track.key }
                         self.save()
-                        self.problem = "\(track.title) isn't in the bucket"
+                        self.problem = "\(track.title) isn't in the collection"
                         continue
                     }
                     self.problem = error.localizedDescription
-                    if let error = error as? B2Error, error.needsAttention { break }
+                    if let error = error as? SourceError, error.needsAttention { break }
                     try? await Task.sleep(for: .seconds(wait))
                     wait = min(wait * 2, 60)
                 }

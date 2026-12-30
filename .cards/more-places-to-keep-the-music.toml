@@ -1,5 +1,6 @@
 name = "More places to keep the music"
-status = "todo"
+status = "inprogress"
+owner = "claudia"
 description = """
 Only Backblaze B2 works so far. Someone else's collection could be anywhere.
 
@@ -9,8 +10,14 @@ Only Backblaze B2 works so far. Someone else's collection could be anywhere.
 
 The cache and the library already fetch through a closure, so it's mostly B2Client, its credentials in the keychain and the settings screen that know about Backblaze. Refusing a key that can reach every bucket is a B2 check, and needs an equivalent or a warning elsewhere.
 
-`segue sync` and `segue publish` go through rclone already, so nothing should need to change there."""
+`segue sync` and `segue publish` go through rclone already, so nothing should need to change there.
+
+
+- Built 2026-12-30: S3, and a web address with an optional password, which covers WebDAV. The demo is the default
+- Each source has a library and downloads of its own
+- Warns when anyone could get at a collection on the internet without a key
+- Tried against rclone's http and s3 servers. Still to try: a real S3 or R2 bucket, and the warning on a real public address"""
 created_at = "2026-12-28T09:29:22.648133Z"
-updated_at = "2026-12-28T09:29:22.648133Z"
+updated_at = "2026-12-30T12:50:39.098477Z"
 tags = ["storage"]
 priority = "low"

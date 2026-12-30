@@ -4,7 +4,7 @@ import Security
 
 enum Keychain {
     enum Item: String {
-        case b2, lastFMKeys, lastFMSession
+        case b2, s3, web, lastFMKeys, lastFMSession
     }
 
     static func load<Value: Decodable>(_ item: Item) -> Value? {

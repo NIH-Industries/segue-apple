@@ -91,15 +91,15 @@ import Testing
     }
 
     @Test func stopsWhenRefusedAndStepsOverWhatIsGone() async throws {
-        source.problem = B2Error.badCredentials
+        source.problem = SourceError.badCredentials
         let downloads = try open()
         downloads.add([a])
         try await until { downloads.problem != nil }
         #expect(downloads.waiting == [a])
-        source.problem = B2Error.notFound(a.key)
+        source.problem = SourceError.notFound(a.key)
         downloads.resume()
         try await until { downloads.waiting.isEmpty }
-        #expect(downloads.count == 0 && downloads.problem?.contains("isn't in the bucket") == true)
+        #expect(downloads.count == 0 && downloads.problem?.contains("isn't in the collection") == true)
     }
 }
 

@@ -19,6 +19,10 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     }
 }
 
+/// Together, as they share the one stub and can't take turns with it otherwise.
+@Suite(.serialized) struct SourceTests {}
+
+extension SourceTests {
 @Suite(.serialized) struct B2Tests {
     let client: B2Client
     let granted = """
@@ -63,18 +67,17 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
 
     @Test func saysWhatWentWrong() async {
         answer { _ in (404, "{}") }
-        await #expect(throws: B2Error.notFound("a.mp3")) { try await client.download("a.mp3") }
+        await #expect(throws: SourceError.notFound("a.mp3")) { try await client.download("a.mp3") }
         answer { _ in (403, #"{"code":"download_cap_exceeded","message":"Cap exceeded"}"#) }
-        await #expect(throws: B2Error.refused("Cap exceeded")) { try await client.download("a.mp3") }
+        await #expect(throws: SourceError.refused("Cap exceeded")) { try await client.download("a.mp3") }
         StubProtocol.answer = { _ in (401, "{}") }
-        await #expect(throws: B2Error.badCredentials) { try await client.connect() }
+        await #expect(throws: SourceError.badCredentials) { try await client.connect() }
         StubProtocol.answer = { _ in
             (200, #"{"authorizationToken":"t","apiInfo":{"storageApi":{"downloadUrl":"https://f","bucketName":null}}}"#)
         }
-        await #expect(throws: B2Error.notRestricted) { try await client.connect() }
-        await client.use(nil)
-        await #expect(throws: B2Error.noCredentials) { try await client.connect() }
+        await #expect(throws: SourceError.notRestricted) { try await client.connect() }
     }
+}
 }
 
 @Suite struct TrackCacheTests {

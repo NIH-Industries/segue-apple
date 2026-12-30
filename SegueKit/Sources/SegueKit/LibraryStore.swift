@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The library and covers that segue publish put in the bucket, kept on the
+/// The library and covers that segue publish put beside the music, kept on the
 /// phone and replaced when there are newer ones.
 public actor LibraryStore {
     public struct Manifest: Codable, Equatable, Sendable {
@@ -35,7 +35,7 @@ public actor LibraryStore {
 
         public var errorDescription: String? {
             switch self {
-            case .notPublished: "There's no library in the bucket yet - run segue publish"
+            case .notPublished: "There's no library there yet - run segue publish"
             case .tooNew: "The library was published by a newer segue - update the app"
             case .damaged(let name): "\(name) didn't arrive in one piece"
             }
@@ -44,6 +44,7 @@ public actor LibraryStore {
 
     static let remote = ".segue"
     private static let manifestName = "manifest.json"
+    static let manifestKey = "\(remote)/\(manifestName)"
 
     private let directory: URL
     private let download: @Sendable (String) async throws -> URL
@@ -57,6 +58,16 @@ public actor LibraryStore {
         values.isExcludedFromBackup = true
         var excluded = directory
         try excluded.setResourceValues(values)
+    }
+
+    /// Whether there's a library to be had, for those with no other way to tell if they're any use.
+    static func check(_ client: any SourceClient) async throws {
+        do {
+            let file = try await client.download(manifestKey)
+            try? FileManager.default.removeItem(at: file)
+        } catch SourceError.notFound {
+            throw Failure.notPublished
+        }
     }
 
     public nonisolated static func installed(in directory: URL) -> Installed? {
@@ -101,8 +112,8 @@ public actor LibraryStore {
     private func fetchManifest() async throws -> Manifest {
         let file: URL
         do {
-            file = try await download("\(LibraryStore.remote)/\(LibraryStore.manifestName)")
-        } catch B2Error.notFound {
+            file = try await download(LibraryStore.manifestKey)
+        } catch SourceError.notFound {
             throw Failure.notPublished
         }
         defer { try? FileManager.default.removeItem(at: file) }

@@ -129,7 +129,7 @@ import Testing
     @Test func skipsAndStepsOverWhatIsMissingButKeepsTheRest() async throws {
         let file = try Self.tone(0.5, seconds: 10)
         let player = Player(library: try makeLibrary(), muted: true) { track in
-            if track.key == "gone.mp3" { throw B2Error.notFound(track.key) }
+            if track.key == "gone.mp3" { throw SourceError.notFound(track.key) }
             return file
         }
         player.add([track("a.wav", 10), track("gone.mp3", 10), track("no.wma", 10), track("b.wav", 10)])
@@ -200,7 +200,7 @@ import Testing
         let file = try Self.tone(0.5, seconds: 10)
         let allowed = Flag()
         let player = Player(library: try makeLibrary(), muted: true) { _ in
-            guard allowed.value else { throw B2Error.badCredentials }
+            guard allowed.value else { throw SourceError.badCredentials }
             return file
         }
         player.add([track("a.wav", 10)])
@@ -317,8 +317,20 @@ import Testing
         player.pause()
     }
 
+    @Test func forgetsEverythingWhenTheMusicIsToComeFromElsewhere() async throws {
+        let file = try Self.tone(0.2, seconds: 5)
+        let player = Player(library: Library(), muted: true) { _ in file }
+        player.add([track("a.wav", 5), track("b.wav", 5)])
+        try await until { player.current != nil }
+        player.clear()
+        #expect(player.current == nil && player.queue.isEmpty && !player.isPlaying && !player.canGoBack)
+        player.add([track("c.wav", 5)])
+        try await until { player.current?.track.key == "c.wav" }
+        player.pause()
+    }
+
     @Test func randomPlayStaysOffWithNothingToPick() async throws {
-        let player = Player(library: Library(), muted: true) { _ in throw B2Error.notFound("") }
+        let player = Player(library: Library(), muted: true) { _ in throw SourceError.notFound("") }
         player.playRandom(true)
         #expect(!player.isRandom && !player.isPlaying)
     }

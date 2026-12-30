@@ -241,6 +241,15 @@ public final class Player {
         duration = 0
     }
 
+    /// Forgets everything, as when the tracks are to come from somewhere else.
+    public func clear() {
+        fetching?.cancel()
+        fetching = nil
+        (queue, played, recent, files, missing) = ([], [], [], [:], [])
+        (problem, dropped) = (nil, nil)
+        finishQueue()
+    }
+
     /// Has another go at whatever was refused, with a new key for instance.
     public func retry() {
         problem = nil
@@ -466,9 +475,9 @@ public final class Player {
                     wait = 2
                 } catch _ where Task.isCancelled {
                     return
-                } catch B2Error.notFound {
-                    self.drop(item, because: "\(item.track.title) isn't in the bucket")
-                } catch let error as B2Error where error.needsAttention {
+                } catch SourceError.notFound {
+                    self.drop(item, because: "\(item.track.title) isn't in the collection")
+                } catch let error as SourceError where error.needsAttention {
                     self.problem = error.localizedDescription
                     break
                 } catch _ where self.isOffline {
@@ -477,7 +486,7 @@ public final class Player {
                 } catch {
                     // Out of signal, most likely - the queue is worth keeping for when it's back.
                     self.log.error("fetching \(item.track.key, privacy: .public): \(error)")
-                    self.problem = "Can't reach Backblaze - trying again"
+                    self.problem = "Can't reach the music - trying again"
                     try? await Task.sleep(for: .seconds(wait))
                     wait = min(wait * 2, 30)
                 }
@@ -582,15 +591,5 @@ public final class Player {
               time.hostTime > engineStarted else { return false }
         let now = mach_absolute_time()
         return time.hostTime > now || AVAudioTime.seconds(forHostTime: now - time.hostTime) < 0.5
-    }
-}
-
-extension B2Error {
-    /// Nothing will change by asking again until someone does something.
-    var needsAttention: Bool {
-        switch self {
-        case .noCredentials, .badCredentials, .notRestricted, .refused: true
-        case .notFound, .status: false
-        }
     }
 }

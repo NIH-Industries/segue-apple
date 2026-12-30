@@ -2,7 +2,7 @@ import Foundation
 import Network
 import Observation
 
-/// Whether Backblaze can be reached. Being on a network isn't enough to go by,
+/// Whether where the music is kept can be reached. Being on a network isn't enough to go by,
 /// as a plane's or a car's may lead nowhere, so it asks for something too.
 @MainActor
 @Observable
@@ -15,7 +15,7 @@ public final class Reachability {
     public private(set) var isOffline = false
     @ObservationIgnored public var onChange: (Bool) -> Void = { _ in }
 
-    @ObservationIgnored private let probe: @Sendable () async -> Bool
+    @ObservationIgnored private var probe: @Sendable () async -> Bool
     @ObservationIgnored private let every: Duration
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var hasNetwork = true
@@ -27,6 +27,14 @@ public final class Reachability {
     }
 
     deinit { monitor.cancel() }
+
+    /// Asks for something else from now on.
+    public func use(probe: @escaping @Sendable () async -> Bool) {
+        self.probe = probe
+        checking?.cancel()
+        checking = nil
+        check()
+    }
 
     /// Any answer at all will do, even a refusal.
     public nonisolated static func answers(_ url: URL) async -> Bool {

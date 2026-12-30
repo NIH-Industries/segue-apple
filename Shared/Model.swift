@@ -12,74 +12,58 @@ final class Model {
     let player: Player
     let covers: Covers
     let scrobbler: Scrobbler
-    let downloads: Downloads
     let reachability: Reachability
-    private(set) var credentials: B2Credentials?
-    /// What is open, which changes when a newer one arrives.
-    private(set) var installed: LibraryStore.Installed?
-    private(set) var isUpdating = false
-    private(set) var updateProblem: String?
-    private let store: LibraryStore
-    private let client: B2Client
+    private let here: Here
     private let remote: RemoteControls
 
+    /// For the player to ask, which is made before there's a model to ask instead.
+    @MainActor
+    @Observable
+    fileprivate final class Here {
+        var place: Place
+        init(_ place: Place) { self.place = place }
+    }
+
+    var source: Source { here.place.source }
+    var downloads: Downloads { here.place.downloads }
+    var installed: LibraryStore.Installed? { here.place.installed }
+    var isUpdating: Bool { here.place.isUpdating }
+    var updateProblem: String? { here.place.updateProblem }
+
     init() throws {
-        var api = B2Client.api
-        var credentials: B2Credentials? = Keychain.load(.b2)
+        var source = SavedSources.current
+        var client = source.client()
+        var server = source.server
         var muted = false
         #if DEBUG
-        // bin/fake-b2 stands in for Backblaze in the simulator.
         let environment = ProcessInfo.processInfo.environment
+        // bin/fake-b2 stands in for Backblaze in the simulator.
         if let fake = environment["SEGUE_B2_API"].flatMap(URL.init) {
-            api = fake
-            credentials = B2Credentials(keyID: "fake", applicationKey: "fake")
+            let credentials = B2Credentials(keyID: "fake", applicationKey: "fake")
+            (source, client, server) = (.backblaze(credentials), B2Client(credentials: credentials, api: fake), fake)
+        } else if let address = environment["SEGUE_WEB"].flatMap({ WebAddress($0) }) {
+            source = .web(address)
+            (client, server) = (source.client(), source.server)
         }
         muted = environment["SEGUE_MUTE"] != nil
         #endif
-        let client = B2Client(credentials: credentials, api: api)
-        var probe: @Sendable () async -> Bool = { [api] in await Reachability.answers(api) }
+        var probe: @Sendable () async -> Bool = { [server] in await Reachability.answers(server) }
         #if DEBUG
         if environment["SEGUE_OFFLINE"] != nil { probe = { false } }
         #endif
         let reachability = Reachability(probe: probe)
-        let fetch: @Sendable (String) async throws -> URL = { key in
-            if await reachability.isOffline { throw Reachability.Offline() }
-            do {
-                return try await client.download(key)
-            } catch let error as URLError {
-                if error.code != .cancelled { await reachability.check() }
-                throw error
-            }
-        }
-        let cache = try TrackCache(directory: URL.cachesDirectory.appending(path: "tracks"), download: fetch)
-        let downloads = try Downloads(directory: URL.applicationSupportDirectory.appending(path: "downloads")) { track in
-            if let copy = await cache.copy(of: track) { return copy }
-            return try await fetch(track.key)
-        }
+        let here = Here(try Place(source, client: client, reachability: reachability))
         self.reachability = reachability
-        self.downloads = downloads
-        self.client = client
-        self.credentials = credentials
-        let directory = URL.applicationSupportDirectory.appending(path: "library")
-        store = try LibraryStore(directory: directory, download: fetch)
-        if let found = LibraryStore.installed(in: directory) {
-            do {
-                try library.open(found.library, covers: found.covers)
-                installed = found
-            } catch {
-                // One that won't open is as good as none, and is fetched again.
-                try? FileManager.default.removeItem(at: found.library)
-            }
-        }
+        self.here = here
+        Model.openLibrary(of: here.place, in: library)
         covers = Covers(library: library)
         player = Player(library: library, muted: muted) { track in
-            if let file = await downloads.file(for: track) { return file }
-            return try await cache.file(for: track)
+            try await here.place.file(for: track)
         }
-        player.pick = { [library, downloads, reachability] count, keys in
+        player.pick = { [library, reachability] count, keys in
             let least = UserDefaults.standard.integer(forKey: "leastQuality")
             return (try? library.random(count, atLeast: least, except: keys,
-                                       only: reachability.isOffline ? downloads.keys : nil)) ?? []
+                                       only: reachability.isOffline ? here.place.downloads.keys : nil)) ?? []
         }
         scrobbler = Scrobbler(player: player)
         remote = RemoteControls(player: player, covers: covers)
@@ -155,37 +139,72 @@ final class Model {
     /// Looks for a newer library, and has it take the place of this one. What's
     /// playing carries on, since a track is only looked up as it starts.
     func update() async {
-        guard credentials != nil, !isUpdating else { return }
-        isUpdating = true
-        defer { isUpdating = false }
-        do {
-            if let found = try await store.update() {
-                try library.open(found.library, covers: found.covers)
-                covers.forget()
-                installed = found
-                downloads.refresh(from: try library.tracks(downloads.keys.union(downloads.waiting.map(\.key))))
-            }
-            await store.tidy()
-            updateProblem = nil
-        } catch {
-            updateProblem = error.localizedDescription
+        let place = here.place
+        await place.update { found in
+            // Changed to another meanwhile, so it's only for next time.
+            guard place === here.place else { return }
+            try library.open(found.library, covers: found.covers)
+            covers.forget()
+            place.downloads.refresh(from: try library.tracks(place.downloads.keys.union(place.downloads.waiting.map(\.key))))
         }
     }
 
-    /// Only kept once Backblaze has accepted it. Gives back the bucket's name.
-    func use(_ new: B2Credentials) async throws -> String {
-        await client.use(new)
-        do {
-            let bucket = try await client.connect()
-            try Keychain.save(new, as: .b2)
-            credentials = new
+    private static func openLibrary(of place: Place, in library: Library) {
+        library.close()
+        guard let found = place.installed else { return }
+        do { try library.open(found.library, covers: found.covers) } catch { place.discardLibrary() }
+    }
+
+    // MARK: Where the music comes from
+
+    /// Throws if it can't be used. Gives back whether anyone else could use it too.
+    func check(_ new: Source) async throws -> Bool {
+        try await new.client().connect()
+        return await new.isOpenToAnyone()
+    }
+
+    /// Only for one that has been checked.
+    func use(_ new: Source) async throws {
+        let client = new.client()
+        let old = SavedSources.load(new.kind)
+        try SavedSources.save(new)
+        if new.id == source.id {
+            await here.place.use(new, client: client)
+            SavedSources.choose(new.kind)
             player.retry()
             downloads.resume()
             Task { await update() }
-            return bucket
-        } catch {
-            await client.use(credentials)
-            throw error
+        } else {
+            try change(to: new, client: client)
         }
+        // Nothing leads back to it any more.
+        if let old, old.id != new.id { Place.removeFiles(of: old) }
+    }
+
+    /// Stops what is playing, as it and the queue belong to the old one.
+    func change(to new: Source) throws { try change(to: new, client: new.client()) }
+
+    private func change(to new: Source, client: any SourceClient) throws {
+        let place = try Place(new, client: client, reachability: reachability)
+        player.clear()
+        downloads.stop()
+        SavedSources.choose(new.kind)
+        here.place = place
+        Model.openLibrary(of: place, in: library)
+        covers.forget()
+        downloads.isOffline = reachability.isOffline
+        downloads.resume()
+        let server = new.server
+        reachability.use { await Reachability.answers(server) }
+        Task { await update() }
+    }
+
+    /// Its key and everything fetched from it. If it's in use, the demo takes over.
+    func forget(_ kind: Source.Kind) throws {
+        guard kind != .demo else { return }
+        let old = source.kind == kind ? source : SavedSources.load(kind)
+        if source.kind == kind { try change(to: .demo) }
+        SavedSources.remove(kind)
+        if let old { Place.removeFiles(of: old) }
     }
 }

@@ -1,0 +1,12 @@
+name = "Explain how to set up a collection"
+status = "todo"
+description = """
+The hard part for anyone else: installing segue, scanning, analysing, publishing, and getting it all somewhere private.
+
+- A page to follow, one route recommended from start to finish, and a link to it in the app's settings
+- Say plainly not to put a collection on the internet without a password or key"""
+created_at = "2026-12-30T12:50:39.107569Z"
+updated_at = "2026-12-30T12:50:39.107569Z"
+tags = ["docs"]
+priority = "medium"
+blocked_by = ["Demo collection"]

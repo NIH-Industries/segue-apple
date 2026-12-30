@@ -1,7 +1,7 @@
 # Segue for iOS and the Mac
 
-Plays a [segue](https://github.com/markryall/segue) collection on a phone, an iPad or a Mac, straight from the Backblaze B2 bucket
-it's mirrored to. Tracks crossfade or cut from one to the next, and play at an even loudness, going by what
+Plays a [segue](https://github.com/markryall/segue) collection on a phone, an iPad or a Mac, straight from the bucket or web
+server it's mirrored to. Tracks crossfade or cut from one to the next, and play at an even loudness, going by what
 `segue analyse` found.
 
 Only a prototype so far: search, a queue, and playback.
@@ -13,8 +13,23 @@ Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
     xcodegen generate
     open Segue.xcodeproj
 
-In the app's settings, enter a B2 application key that can only read, and only the music bucket. A key that can
-reach every bucket is refused. It's kept in the keychain.
+## Where the music is
+
+It starts with a demo: a few Creative Commons tracks from `https://nih-industries.github.io/segue-demo`, which isn't there yet.
+Choose another in the settings to play your own:
+
+| Source | What it needs |
+| --- | --- |
+| Backblaze B2 | an application key that can only read, and only the music bucket. One that can reach every bucket is refused |
+| S3 | the server, bucket and a read-only key, for Amazon or anything that works like it, such as R2, Wasabi or MinIO |
+| Web address | a folder on a web server or WebDAV, and a name and password. `rclone serve http --user --pass` will do at home |
+
+**Keep your collection private.** The demo is only public because its music is free to share. Don't put your own on
+GitHub Pages, in a public bucket, or anywhere else that doesn't ask for a key or password: anyone could copy it, and
+sharing music you don't have the rights to is likely to be against the law. The app warns you if it finds that anyone could get at it.
+
+Keys and passwords are kept in the keychain. Each source has a library and downloads of its own, which are still there
+when you change back to it. Changing stops what's playing and empties the queue.
 
 ## On the Mac
 
@@ -39,7 +54,7 @@ There's no Siri on the Mac yet.
 
 ## The library
 
-The app fetches the library and covers from the bucket, where segue puts them:
+The app fetches the library and covers from beside the music, where segue puts them:
 
     segue scan /Volumes/music
     segue analyse       # where tracks start, stop and hand over, and how loud they are
@@ -48,6 +63,14 @@ The app fetches the library and covers from the bucket, where segue puts them:
     segue publish       # puts them beside the music, for the next sync to take along
 
 It looks for a newer one whenever it's opened, and every hour on a Mac, and carries on with the one it has when there's no signal.
+
+## The demo collection
+
+    bin/publish-demo ~/code/segue-demo
+
+Never make it with `segue scan` and `segue publish` alone. segue has the one library, so scanning the demo would take the
+place of your own collection, and publishing would put everything in it on the internet. The script keeps the demo's library in
+`~/.segue-demo`, and removes what it made if anything but the demo turns up in it.
 
 ## Random play
 
@@ -86,6 +109,7 @@ build these environment variables are read at launch:
 | Variable | What it does |
 | --- | --- |
 | `SEGUE_B2_API` | where to sign in, `http://localhost:8799` for the fake |
+| `SEGUE_WEB` | a web address to play from instead, with any name and password in it |
 | `SEGUE_QUEUE` | words to search for, queueing the first five tracks found |
 | `SEGUE_RANDOM` | starts playing at random |
 | `SEGUE_SEARCH` | words to start with in the search box |

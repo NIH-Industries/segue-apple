@@ -5,20 +5,17 @@ import SwiftUI
 struct SettingsForm: View {
     @Environment(Model.self) private var model
     @AppStorage("leastQuality") private var leastQuality = 0
-    @State private var keyID = ""
-    @State private var applicationKey = ""
-    @State private var checking = false
-    @State private var result: String?
 
     var body: some View {
         Form {
+            SourceSection()
             Section {
                 if let manifest = model.installed?.manifest {
                     LabeledContent("Tracks", value: manifest.tracks.formatted())
                     LabeledContent("Published", value: manifest.published.formatted(date: .abbreviated, time: .shortened))
                 }
                 Button(model.isUpdating ? "Checking…" : "Check for a newer one") { Task { await model.update() } }
-                    .disabled(model.isUpdating || model.credentials == nil)
+                    .disabled(model.isUpdating)
             } header: {
                 Text("Library")
             } footer: {
@@ -38,34 +35,9 @@ struct SettingsForm: View {
             } footer: {
                 Text("Goes by how a track sounds, not the bitrate it claims. Queueing an album still queues all of it.")
             }
-            Section {
-                TextField("Key ID", text: $keyID)
-                SecureField("Application key", text: $applicationKey)
-                Button(checking ? "Checking…" : "Save") { Task { await save() } }
-                    .disabled(checking || keyID.isEmpty || applicationKey.isEmpty)
-            } header: {
-                Text("Backblaze")
-            } footer: {
-                Text(result ?? (model.credentials == nil ? "Use a read-only key restricted to the music bucket."
-                    : "A key is saved. Enter another to replace it."))
-            }
-            .plainTyping()
             ScrobblingSection()
         }
         .approvesLastFM(for: model.scrobbler)
-    }
-
-    private func save() async {
-        checking = true
-        defer { checking = false }
-        do {
-            let trim = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
-            let bucket = try await model.use(B2Credentials(keyID: trim(keyID), applicationKey: trim(applicationKey)))
-            (keyID, applicationKey) = ("", "")
-            result = "Connected to \(bucket)."
-        } catch {
-            result = error.localizedDescription
-        }
     }
 }
 

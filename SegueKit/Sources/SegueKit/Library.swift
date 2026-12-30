@@ -73,6 +73,9 @@ public final class Library: @unchecked Sendable {
         lock.withLock { connection = opened }
     }
 
+    /// Leaves it as empty as it began.
+    public func close() { lock.withLock { connection = nil } }
+
     private var hasCovers: Bool { lock.withLock { connection?.hasCovers ?? false } }
     private var hasQuality: Bool { lock.withLock { connection?.hasQuality ?? false } }
 

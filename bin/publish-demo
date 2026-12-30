@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Makes the demo collection's library, well away from your own.
+
+    bin/publish-demo ~/code/segue-demo
+
+segue keeps one library, forgets whatever isn't in the last place it scanned,
+and publishes all of it. So this gives the demo a SEGUE_HOME of its own, and
+then checks that nothing but the demo is in what was made, taking it away again
+if there is. It never uploads anything. Set SEGUE to run segue some other way.
+"""
+import json
+import os
+import shlex
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import zlib
+from pathlib import Path
+
+MOST = 100
+AUDIO = {".mp3", ".m4a", ".flac", ".ogg", ".opus", ".wav", ".aac", ".wma"}
+OWN = Path("~/.segue").expanduser().resolve()
+HOME = Path("~/.segue-demo").expanduser().resolve()
+
+
+def tracks(folder):
+    return {str(p.relative_to(folder)) for p in folder.rglob("*")
+            if p.suffix.lower() in AUDIO and not any(part.startswith(".") for part in p.relative_to(folder).parts)}
+
+
+def rows(data, sql):
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "it.db"
+        path.write_bytes(data)
+        db = sqlite3.connect(path)
+        try:
+            return {row[0] for row in db.execute(sql)}
+        finally:
+            db.close()
+
+
+def problem(folder):
+    """What is wrong with what was published, if anything."""
+    made = folder / ".segue"
+    files = json.loads((made / "manifest.json").read_text())["files"]
+    extra = {p.name for p in made.iterdir()} - {"manifest.json"} - {f["name"] for f in files.values()}
+    if extra:
+        return f"unexpected files in .segue: {sorted(extra)}"
+    library = zlib.decompress((made / files["library"]["name"]).read_bytes(), -zlib.MAX_WBITS)
+    here = tracks(folder)
+    # Marks and measurements outlive the tracks they were made of, so they count too.
+    for table in ("tracks", "cues", "loudness", "quality"):
+        if rows(library, f"SELECT 1 FROM sqlite_master WHERE name = '{table}'"):
+            strays = rows(library, f"SELECT key FROM {table}") - here
+            if strays:
+                return f"{len(strays)} in {table} that aren't in the folder, such as {sorted(strays)[0]}"
+    if rows(library, "SELECT key FROM tracks") != here:
+        return "some of the folder's tracks are missing"
+    if "covers" in files:
+        folders = {str(Path(key).parent) for key in here}
+        strays = rows((made / files["covers"]["name"]).read_bytes(), "SELECT folder FROM covers") - folders
+        if strays:
+            return f"covers for {len(strays)} other folders, such as {sorted(strays)[0]}"
+    return None
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        sys.exit(__doc__)
+    folder = Path(sys.argv[1]).expanduser().resolve()
+    if not folder.is_dir():
+        sys.exit(f"{folder} isn't a folder")
+    if HOME == OWN or OWN in HOME.parents or HOME in OWN.parents:
+        sys.exit("the demo's library would be in with your own")
+    count = len(tracks(folder))
+    if not 0 < count <= MOST:
+        sys.exit(f"{folder} has {count} tracks, and a demo has between 1 and {MOST}")
+
+    environment = {**os.environ, "SEGUE_HOME": str(HOME)}
+    segue = shlex.split(os.environ.get("SEGUE", "segue"))
+    # A place to upload to would be remembered here, so there had better not be one.
+    preferences = HOME / "preferences.yml"
+    if preferences.exists() and "publish" in preferences.read_text():
+        sys.exit(f"{preferences} says where to upload to, which a demo has no need of")
+    for step in (["scan", str(folder)], ["analyse"], ["covers"], ["quality"], ["publish"]):
+        subprocess.run([*segue, *step], env=environment, check=True)
+
+    try:
+        wrong = problem(folder)
+    except Exception as error:
+        wrong = f"couldn't check it: {error}"
+    if wrong:
+        shutil.rmtree(folder / ".segue")
+        sys.exit(f"NOT SAFE, so .segue has been removed: {wrong}\n"
+                 f"If that was once in the demo, delete {HOME} and run this again")
+    (folder / ".nojekyll").touch()  # or GitHub Pages leaves .segue out
+    print(f"only the {count} tracks in {folder} are in it")
+
+
+if __name__ == "__main__":
+    main()
