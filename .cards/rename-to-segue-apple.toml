@@ -1,0 +1,13 @@
+name = "Rename to segue-apple"
+status = "todo"
+description = """
+It plays on the Mac as well, and segue-android is to go beside it.
+
+- Rename and move to NIH-Industries/segue-apple at the same time, from another session with this one closed
+- Take the Claude sessions, memories, history and config along, as was done for segue on 2026-12-30
+- Keep the bundle ids: name.ryall.segue and name.ryall.segue-mac
+- Links to change: this README, segue's README (twice), segue-demo's README and credits.py, and the org project"""
+created_at = "2026-12-30T13:14:39.897091Z"
+updated_at = "2026-12-30T13:14:39.897091Z"
+tags = ["housekeeping"]
+priority = "medium"

@@ -1,0 +1,15 @@
+name = "Shared test cases for the playing rules"
+status = "todo"
+description = """
+Cues, transitions and loudness are worked out in both Ruby and Swift, and Android would make three.
+
+- segue exports example inputs and the answers expected, as JSON
+- Swift tests against them here, and Kotlin later, so none drifts from the others
+- cues.rb, transitions.rb and loudness.rb are where the rules come from"""
+created_at = "2026-12-30T13:14:39.904980Z"
+updated_at = "2026-12-30T13:14:39.904980Z"
+tags = [
+    "tests",
+    "player",
+]
+priority = "medium"

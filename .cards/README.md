@@ -2,11 +2,13 @@
 
 # segue-ios
 
-## Todo (3)
+## Todo (5)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
-- [Demo collection](demo-collection.toml) — priority: medium · tags: `storage`, `appstore`
-- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: medium · tags: `docs` · 🔒 blocked by: Demo collection
+- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: medium · tags: `docs`
+- [Rename to segue-apple](rename-to-segue-apple.toml) — priority: medium · tags: `housekeeping`
+- [Shared test cases for the playing rules](shared-test-cases-for-the-playing-rules.toml) — priority: medium · tags: `tests`, `player`
+- [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player` · 🔒 blocked by: Shared test cases for the playing rules
 
 ## In Progress (4)
 
@@ -15,7 +17,7 @@
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 - [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 
-## Done (10)
+## Done (11)
 
 - [Prototype player](prototype-player.toml) — owner: claudia · priority: high · tags: `audio`, `backblaze`
 - [Album covers](album-covers.toml) — owner: claudia · priority: medium · tags: `ui`
@@ -27,6 +29,7 @@
 - [iPad layout](ipad-layout.toml) — owner: claudia · tags: `ui`
 - [Landscape layout on the phone](landscape-layout-on-the-phone.toml) — owner: claudia · tags: `ui`
 - [Siri](siri.toml) — owner: claudia · tags: `siri`
+- [Demo collection](demo-collection.toml) — owner: claudia · priority: medium · tags: `storage`, `appstore`
 
 ## Blocked (0)
 

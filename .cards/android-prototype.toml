@@ -1,0 +1,17 @@
+name = "Android prototype"
+status = "todo"
+description = """
+A native Kotlin app, in a repo of its own: NIH-Industries/segue-android. Audio first, before any screens.
+
+- Overlap two tracks for a crossfade, and cut with no gap. Media3 does gapless, but overlapping takes two players or mixing it ourselves
+- Bundle SQLite, as Android's own can't be relied on for FTS5
+- Start on the demo collection, which needs no key
+- After the Apple app is in the App Store"""
+created_at = "2026-12-30T13:14:39.909519Z"
+updated_at = "2026-12-30T13:14:39.909519Z"
+tags = [
+    "android",
+    "player",
+]
+priority = "low"
+blocked_by = ["Shared test cases for the playing rules"]
