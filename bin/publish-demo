@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the demo collection's library, well away from your own.
 
-    bin/publish-demo ~/code/segue-demo
+    bin/publish-demo ~/code/github/NIH-Industries/segue-demo
 
 segue keeps one library, forgets whatever isn't in the last place it scanned,
 and publishes all of it. So this gives the demo a SEGUE_HOME of its own, and

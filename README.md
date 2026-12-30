@@ -1,6 +1,6 @@
 # Segue for iOS and the Mac
 
-Plays a [segue](https://github.com/markryall/segue) collection on a phone, an iPad or a Mac, straight from the bucket or web
+Plays a [segue](https://github.com/NIH-Industries/segue) collection on a phone, an iPad or a Mac, straight from the bucket or web
 server it's mirrored to. Tracks crossfade or cut from one to the next, and play at an even loudness, going by what
 `segue analyse` found.
 
@@ -15,7 +15,7 @@ Needs Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen).
 
 ## Where the music is
 
-It starts with a demo: a few Creative Commons tracks from `https://nih-industries.github.io/segue-demo`, which isn't there yet.
+It starts with a demo: a few Creative Commons tracks from [nih-industries.github.io/segue-demo](https://nih-industries.github.io/segue-demo).
 Choose another in the settings to play your own:
 
 | Source | What it needs |
@@ -66,7 +66,9 @@ It looks for a newer one whenever it's opened, and every hour on a Mac, and carr
 
 ## The demo collection
 
-    bin/publish-demo ~/code/segue-demo
+    bin/publish-demo ~/code/github/NIH-Industries/segue-demo
+
+Its tracks, and who made them, are in [segue-demo](https://github.com/NIH-Industries/segue-demo).
 
 Never make it with `segue scan` and `segue publish` alone. segue has the one library, so scanning the demo would take the
 place of your own collection, and publishing would put everything in it on the internet. The script keeps the demo's library in
