@@ -77,6 +77,16 @@ extension SourceTests {
             for host in ["music.example", "172.32.1.1", "8.8.8.8", "2001:db8::1", "10.example.com"] { #expect(!Source.isAtHome(host)) }
         }
 
+        @Test func readsTheLinkInACode() throws {
+            func source(_ text: String) throws -> Source? { Source(link: try #require(URL(string: text))) }
+            #expect(try source("segue://source?kind=backblaze&id=005abc&key=K005%2Fa%2Bb")
+                == .backblaze(B2Credentials(keyID: "005abc", applicationKey: "K005/a+b")))
+            for text in ["segue://source?kind=backblaze&id=005abc", "segue://source?kind=backblaze&id=&key=a", "segue://source?kind=web&id=a&key=b",
+                         "segue://play?kind=backblaze&id=a&key=b", "https://source?kind=backblaze&id=a&key=b", "segue://source"] {
+                #expect(try source(text) == nil)
+            }
+        }
+
         @Test func isTheSameCollectionWhateverThePassword() throws {
             func id(_ text: String, _ password: String) throws -> String { Source.web(try #require(WebAddress(text, password: password))).id }
             #expect(try id("music.example/a", "1") == id("https://music.example/a/", "2"))

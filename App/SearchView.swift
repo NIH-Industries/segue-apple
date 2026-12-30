@@ -54,8 +54,11 @@ struct SearchView: View {
             searchingSideways = environment["SEGUE_SEARCH"] != nil
             showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil && !isWide
             showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
+            if let link = environment["SEGUE_LINK"].flatMap(URL.init) { offer(link) }
         }
         #endif
+        .onOpenURL { offer($0) }
+        .asksAboutOfferedSource()
         .sheet(isPresented: $showingQueue) { QueueView() }
         .sheet(isPresented: $showingSettings) { SettingsView() }
     }
@@ -129,6 +132,17 @@ struct SearchView: View {
                 // On its side, the keyboard leaves no room for it.
                 if !isWide, !isSideways { NowPlayingBar { showingQueue = true } }
             }
+        }
+    }
+
+    /// Nothing can be asked from behind a sheet, so they're put away first.
+    private func offer(_ link: URL) {
+        guard let source = Source(link: link) else { return }
+        let isCovered = showingQueue || showingSettings
+        (showingQueue, showingSettings) = (false, false)
+        Task {
+            if isCovered { try? await Task.sleep(for: .milliseconds(700)) }
+            model.offered = source
         }
     }
 

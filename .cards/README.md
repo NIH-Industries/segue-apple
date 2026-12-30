@@ -2,13 +2,11 @@
 
 # segue-apple
 
-## Todo (5)
+## Todo (3)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
-- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: high · tags: `docs`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player`
-- [Scan a code to add a source](scan-a-code-to-add-a-source.toml) — priority: medium · tags: `ui`, `storage` · 🔒 blocked by: Explain how to set up a collection
-- [Prepare a collection from the Mac app](prepare-a-collection-from-the-mac-app.toml) — priority: low · tags: `mac`, `library` · 🔒 blocked by: Scan a code to add a source
+- [Prepare a collection from the Mac app](prepare-a-collection-from-the-mac-app.toml) — priority: low · tags: `mac`, `library`
 
 ## In Progress (4)
 
@@ -17,7 +15,7 @@
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 - [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 
-## Done (13)
+## Done (15)
 
 - [Prototype player](prototype-player.toml) — owner: claudia · priority: high · tags: `audio`, `backblaze`
 - [Album covers](album-covers.toml) — owner: claudia · priority: medium · tags: `ui`
@@ -30,8 +28,10 @@
 - [Landscape layout on the phone](landscape-layout-on-the-phone.toml) — owner: claudia · tags: `ui`
 - [Siri](siri.toml) — owner: claudia · tags: `siri`
 - [Demo collection](demo-collection.toml) — owner: claudia · priority: medium · tags: `storage`, `appstore`
+- [Explain how to set up a collection](explain-how-to-set-up-a-collection.toml) — priority: high · tags: `docs`
 - [Rename to segue-apple](rename-to-segue-apple.toml) — owner: claudia · priority: medium · tags: `housekeeping`
 - [Shared test cases for the playing rules](shared-test-cases-for-the-playing-rules.toml) — priority: medium · tags: `tests`, `player`
+- [Scan a code to add a source](scan-a-code-to-add-a-source.toml) — priority: medium · tags: `ui`, `storage`
 
 ## Blocked (0)
 

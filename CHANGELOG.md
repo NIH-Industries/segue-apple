@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-31
+
+- Point the camera at the code that `segue setup` shows to play your own music, with nothing to type
+
 ## 0.1.1 - 2026-12-30
 
 - While it's on the demo, it says how to play your own music

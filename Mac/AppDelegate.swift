@@ -51,6 +51,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return false
     }
 
+    /// The link that segue setup opens, for its music to be played here.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let source = urls.compactMap(Source.init(link:)).first, let model else { return }
+        model.offered = source
+        openSettings()
+    }
+
     @ViewBuilder private var content: some View {
         switch Model.shared {
         case .success(let model):
@@ -163,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let model else { return }
         popover.performClose(nil)
         if settings == nil {
-            let form = SettingsForm().formStyle(.grouped).frame(width: 460, height: 620)
+            let form = SettingsForm().formStyle(.grouped).frame(width: 460, height: 620).asksAboutOfferedSource()
                 .environment(model).environment(model.player).environment(model.scrobbler)
             let window = NSWindow(contentViewController: NSHostingController(rootView: form))
             window.title = "Segue Settings"

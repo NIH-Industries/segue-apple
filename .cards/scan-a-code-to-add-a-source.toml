@@ -1,17 +1,23 @@
 name = "Scan a code to add a source"
-status = "todo"
+status = "done"
 description = """
 segue setup ends by showing a QR code, and the app reads it, so nobody types a key on a phone.
 
 - Only ever the read-only key, and warn against keeping a picture of it
 - Settle the format once, as Android will read it too
 - Goes through the same check as a source typed in, with the warning if anyone could get at it
-- A Mac could take it as a link or pasted text"""
+- A Mac could take it as a link or pasted text
+
+
+- Built on both sides: the code is a segue:// link, which the phone's own camera opens, so there's no scanner in the app and it doesn't ask for the camera. The app asks before using one
+- Still to do: scan one for real, and open one on a Mac
+
+
+- Scanned for real with an iPad on 2026-12-31. Released in segue 0.5.0 and Segue for Mac 0.1.2"""
 created_at = "2026-12-30T13:45:05.408681Z"
-updated_at = "2026-12-30T13:45:05.408681Z"
+updated_at = "2026-12-30T23:57:57.417868Z"
 tags = [
     "ui",
     "storage",
 ]
 priority = "medium"
-blocked_by = ["Explain how to set up a collection"]

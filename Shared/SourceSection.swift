@@ -46,10 +46,10 @@ struct SourceSection: View {
                 fields
                 Button(isBusy ? "Checking…" : "Check and save") { Task { await save() } }
                     .disabled(isBusy || entered == nil)
-                    .confirmationDialog("Anyone can play and copy this music", isPresented: isAsking, titleVisibility: .visible, presenting: exposed) { source in
+                    .confirmationDialog(Source.exposedTitle, isPresented: isAsking, titleVisibility: .visible, presenting: exposed) { source in
                         Button("Use it anyway", role: .destructive) { Task { await use(source) } }
                     } message: { _ in
-                        Text("It's on the internet with nothing to keep strangers out. Unless you have the right to share all of it, make the bucket private or have the server ask for a password first.")
+                        Text(Source.exposedMessage)
                     }
                 if saved != nil { Button("Keep what's saved") { clear() }.disabled(isBusy) }
             }

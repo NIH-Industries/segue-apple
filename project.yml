@@ -7,7 +7,7 @@ options:
 settings:
   base:
     # The one version, for the phone and the Mac alike. bin/release goes by it.
-    MARKETING_VERSION: "0.1.1"
+    MARKETING_VERSION: "0.1.2"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   SegueKit:
@@ -28,6 +28,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # What the code that segue setup shows is a link to.
+        CFBundleURLTypes: &links
+          - CFBundleURLName: name.ryall.segue.source
+            CFBundleURLSchemes: [segue]
         UIBackgroundModes: [audio]
         # Siri hears the name as the scooter.
         INAlternativeAppNames:
@@ -69,6 +73,7 @@ targets:
         CFBundleDisplayName: Segue
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes: *links
         # Only in the menu bar, not the Dock.
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.music

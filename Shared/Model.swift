@@ -24,6 +24,9 @@ final class Model {
         init(_ place: Place) { self.place = place }
     }
 
+    /// From a link, and not used until that's been agreed to.
+    var offered: Source?
+
     var source: Source { here.place.source }
     var downloads: Downloads { here.place.downloads }
     var installed: LibraryStore.Installed? { here.place.installed }
