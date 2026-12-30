@@ -53,6 +53,13 @@ public final class Downloads {
     public var bytes: Int64 { saved.values.reduce(0) { $0 + $1.size } }
     public var keys: Set<String> { Set(saved.keys) }
 
+    /// The room taken by those kept in a directory that needn't be open.
+    public nonisolated static func bytes(in directory: URL) -> Int64 {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.filter { $0.lastPathComponent != indexName }
+            .reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+    }
+
     public func state(of track: Track) -> State {
         if saved[track.key] != nil { return .saved }
         return waiting.contains { $0.key == track.key } ? .waiting : .none
@@ -156,7 +163,8 @@ public final class Downloads {
         save()
     }
 
-    private var index: URL { directory.appending(path: "index.json") }
+    private nonisolated static let indexName = "index.json"
+    private var index: URL { directory.appending(path: Downloads.indexName) }
 
     private func place(for track: Track) -> URL { directory.appending(path: TrackCache.name(for: track)) }
 

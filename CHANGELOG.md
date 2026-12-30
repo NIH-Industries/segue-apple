@@ -23,3 +23,4 @@
 - Play from S3 and whatever works like it, or from a web server or WebDAV
 - Start with a demo collection, before there's one of your own
 - Warn when a collection is on the internet for anyone to take
+- Show the size of what's downloaded from every source, not only the one in use

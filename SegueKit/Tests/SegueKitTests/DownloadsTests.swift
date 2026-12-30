@@ -51,6 +51,14 @@ import Testing
         #expect(try open().keys == ["x/b.mp3"])
     }
 
+    @Test func saysHowMuchRoomIsTakenWithoutBeingOpen() async throws {
+        let downloads = try open()
+        downloads.add([a, b])
+        try await until { downloads.waiting.isEmpty }
+        #expect(Downloads.bytes(in: directory) == Int64("x/a.mp3 1x/b.mp3 1".utf8.count))
+        #expect(Downloads.bytes(in: directory.appending(path: "nowhere")) == 0)
+    }
+
     @Test func waitsForASignalEvenIfTheAppIsClosedMeanwhile() async throws {
         let first = try open()
         first.isOffline = true

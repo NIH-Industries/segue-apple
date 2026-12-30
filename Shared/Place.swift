@@ -82,7 +82,16 @@ final class Place {
         if source.kind != .backblaze { try? FileManager.default.removeItem(at: folders.library.deletingLastPathComponent()) }
     }
 
-    private static func folders(for source: Source) -> (library: URL, downloads: URL) {
+    /// The room taken by what was downloaded from everywhere but here.
+    nonisolated static func bytesElsewhere(than source: Source) -> Int64 {
+        let sources = URL.applicationSupportDirectory.appending(path: "sources")
+        let others = (try? FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)) ?? []
+        let all = others.map { $0.appending(path: "downloads") } + [URL.applicationSupportDirectory.appending(path: "downloads")]
+        let here = folders(for: source).downloads.standardizedFileURL.path
+        return all.filter { $0.standardizedFileURL.path != here }.reduce(0) { $0 + Downloads.bytes(in: $1) }
+    }
+
+    private nonisolated static func folders(for source: Source) -> (library: URL, downloads: URL) {
         var root = URL.applicationSupportDirectory
         // Backblaze keeps the folders it had when there was nothing else.
         if source.kind != .backblaze { root.append(path: "sources/\(source.id)") }

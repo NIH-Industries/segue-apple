@@ -51,12 +51,16 @@ struct NothingDownloadedView: View {
 struct DownloadsSection: View {
     @Environment(Model.self) private var model
     @State private var removing = false
+    @State private var elsewhere: Int64 = 0
 
     var body: some View {
         let downloads = model.downloads
         Section {
             LabeledContent("Tracks", value: downloads.count.formatted())
             LabeledContent("Size", value: downloads.bytes.formatted(.byteCount(style: .file)))
+            if elsewhere > 0 {
+                LabeledContent("Size from all sources", value: (downloads.bytes + elsewhere).formatted(.byteCount(style: .file)))
+            }
             if !downloads.waiting.isEmpty {
                 LabeledContent("Still to come", value: downloads.waiting.count.formatted())
                 if downloads.problem != nil { Button("Try again") { downloads.resume() } }
@@ -72,8 +76,13 @@ struct DownloadsSection: View {
             if let problem = downloads.problem {
                 Text(problem).foregroundStyle(.red)
             } else {
-                Text("Kept for when there's no internet, when they are all that search and random play find.")
+                Text("Kept for when there's no internet, when they are all that search and random play find."
+                    + (elsewhere > 0 ? " To see or remove another source's, change to it." : ""))
             }
+        }
+        .task(id: model.source.id) {
+            let source = model.source
+            elsewhere = await Task.detached { Place.bytesElsewhere(than: source) }.value
         }
     }
 }
