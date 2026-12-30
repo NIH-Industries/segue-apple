@@ -15,6 +15,8 @@ public enum Source: Equatable, Sendable {
     case web(WebAddress)
 
     public static let demoAddress = URL(string: "https://nih-industries.github.io/segue-demo")!
+    /// How to get a collection of your own to where the app can play it.
+    public static let guideAddress = URL(string: "https://nih-industries.github.io/segue/")!
 
     public var kind: Kind {
         switch self {
@@ -55,16 +57,19 @@ public enum Source: Equatable, Sendable {
     }
 
     /// Whether anyone at all could listen to it, having been asked for without
-    /// a key or password, which it may never have wanted. Not of Backblaze, where
-    /// it takes a sign in to find the bucket, nor of a server at home.
+    /// a key or password, which it may never have wanted. Backblaze is signed in to
+    /// first, but only to find the bucket. Not of a server at home.
     public func isOpenToAnyone(session: URLSession = .shared) async -> Bool {
         let address: String
         switch self {
-        case .demo, .backblaze: return false
+        case .demo: return false
+        case .backblaze(let credentials):
+            guard let found = try? await B2Client(credentials: credentials, session: session).bucketAddress() else { return false }
+            address = found
         case .s3(let bucket): address = "\(bucket.server.absoluteString)/\(Source.escape(bucket.name))"
         case .web(let web): address = web.url.absoluteString
         }
-        guard !Source.isAtHome(server.host() ?? ""), let url = URL(string: "\(address)/\(LibraryStore.manifestKey)") else { return false }
+        guard let url = URL(string: "\(address)/\(LibraryStore.manifestKey)"), !Source.isAtHome(url.host() ?? "") else { return false }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         guard case .file(let file)? = try? await session.answer(to: request) else { return false }
         defer { try? FileManager.default.removeItem(at: file) }

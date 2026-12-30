@@ -7,7 +7,7 @@ options:
 settings:
   base:
     # The one version, for the phone and the Mac alike. bin/release goes by it.
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.1.1"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   SegueKit:

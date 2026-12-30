@@ -31,6 +31,8 @@ Choose another in the settings to play your own:
 | S3 | the server, bucket and a read-only key, for Amazon or anything that works like it, such as R2, Wasabi or MinIO |
 | Web address | a folder on a web server or WebDAV, and a name and password. `rclone serve http --user --pass` will do at home |
 
+[Play your own music](https://nih-industries.github.io/segue/) goes through setting up a collection from start to finish.
+
 **Keep your collection private.** The demo is only public because its music is free to share. Don't put your own on
 GitHub Pages, in a public bucket, or anywhere else that doesn't ask for a key or password: anyone could copy it, and
 sharing music you don't have the rights to is likely to be against the law. The app warns you if it finds that anyone could get at it.

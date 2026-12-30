@@ -56,6 +56,22 @@ extension SourceTests {
             #expect(await !address.isOpenToAnyone(session: session))
         }
 
+        @Test func knowsWhenABackblazeBucketIsPublic() async {
+            let source = Source.backblaze(B2Credentials(keyID: "id", applicationKey: "key"))
+            func answer(_ status: Int) -> @Sendable (URLRequest) -> (Int, String) {
+                { request in
+                    guard request.url?.path().hasSuffix("b2_authorize_account") == true else { return (status, "{}") }
+                    return (200, #"{"authorizationToken":"t","apiInfo":{"storageApi":{"downloadUrl":"https://f1.example","bucketName":"my music"}}}"#)
+                }
+            }
+            StubProtocol.answer = answer(200)
+            #expect(await source.isOpenToAnyone(session: session))
+            #expect(StubProtocol.requests.last?.url?.absoluteString == "https://f1.example/file/my%20music/.segue/manifest.json")
+            #expect(StubProtocol.requests.last?.value(forHTTPHeaderField: "Authorization") == nil)
+            StubProtocol.answer = answer(401)
+            #expect(await !source.isOpenToAnyone(session: session))
+        }
+
         @Test func tellsHomeFromTheInternet() {
             for host in ["nas", "nas.local", "10.0.0.1", "172.20.1.1", "127.0.0.1", "[::1]", "fd00::1"] { #expect(Source.isAtHome(host)) }
             for host in ["music.example", "172.32.1.1", "8.8.8.8", "2001:db8::1", "10.example.com"] { #expect(!Source.isAtHome(host)) }

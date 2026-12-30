@@ -23,6 +23,10 @@ public actor B2Client: SourceClient {
         }
         let authorizationToken: String
         let apiInfo: Info
+
+        var bucketAddress: String {
+            "\(apiInfo.storageApi.downloadUrl)/file/\(Source.escape(apiInfo.storageApi.bucketName ?? ""))"
+        }
     }
 
     private struct Problem: Decodable { let code: String?; let message: String? }
@@ -55,10 +59,13 @@ public actor B2Client: SourceClient {
         }
     }
 
+    /// Where the bucket is, which is all that anyone needs if it's a public one.
+    func bucketAddress() async throws -> String {
+        try await authorize().bucketAddress
+    }
+
     private func fetch(_ key: String, with authorization: Authorization) async throws -> URL {
-        let storage = authorization.apiInfo.storageApi
-        let address = "\(storage.downloadUrl)/file/\(Source.escape(storage.bucketName ?? ""))/\(Source.escape(key))"
-        guard let url = URL(string: address) else { throw SourceError.notFound(key) }
+        guard let url = URL(string: "\(authorization.bucketAddress)/\(Source.escape(key))") else { throw SourceError.notFound(key) }
         var request = URLRequest(url: url)
         request.setValue(authorization.authorizationToken, forHTTPHeaderField: "Authorization")
         switch try await session.answer(to: request) {

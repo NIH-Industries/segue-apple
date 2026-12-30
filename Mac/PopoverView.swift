@@ -131,6 +131,7 @@ struct PopoverView: View {
             }
             Spacer()
             Menu("More", systemImage: "gearshape") {
+                if model.source.kind == .demo { Link("Play your own music…", destination: Source.guideAddress) }
                 Button("Settings…", action: openSettings)
                 Button("Quit Segue") { NSApp.terminate(nil) }
             }

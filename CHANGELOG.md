@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-30
+
+- While it's on the demo, it says how to play your own music
+- Warns about a Backblaze bucket that anyone could get at, as it does for the other sources
+
 ## 0.1.0 - 2026-12-30
 
 - Search a segue library and queue tracks or whole albums

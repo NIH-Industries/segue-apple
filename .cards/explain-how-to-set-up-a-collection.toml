@@ -8,8 +8,13 @@ Someone installs the app, hears the demo, and has no idea what to do next. For p
 - Say it can be played before it's analysed, if that's so, as analysing takes hours
 - Say plainly not to put a collection on the internet without a password or key
 - Play your own music, in the app while it's on the demo. A phone says it takes the computer the music is on, and has a link to send there. A Mac opens the page
-- Note which steps hurt, as segue setup should do away with them"""
+- Note which steps hurt, as segue setup should do away with them
+
+
+- The guide is written, in segue's docs, with before and after clips of what analysing does. The app links to it from the demo
+- What hurt: rclone config, two keys to keep apart, and seven commands to run in the right order. All for segue setup to do away with
+- Still to do: follow it with a real Backblaze bucket, and see that a public one gets the warning"""
 created_at = "2026-12-30T12:50:39.107569Z"
-updated_at = "2026-12-30T13:45:05.400682Z"
+updated_at = "2026-12-30T13:52:29.107175Z"
 tags = ["docs"]
 priority = "high"

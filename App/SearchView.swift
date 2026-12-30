@@ -102,6 +102,7 @@ struct SearchView: View {
                                 Button("Play anything", systemImage: "shuffle") { player.playRandom(true) }
                                     .buttonStyle(.borderedProminent)
                             }
+                            if model.source.kind == .demo { Button("Play your own music") { showingSettings = true } }
                         }
                     } else {
                         ContentUnavailableView.search(text: text)

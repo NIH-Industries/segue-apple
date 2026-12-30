@@ -28,6 +28,11 @@ struct SourceSection: View {
             }
             .disabled(isBusy)
             if kind == .demo {
+                Link("How to play your own music", destination: Source.guideAddress)
+                #if os(iOS)
+                // It takes the computer the music is on.
+                ShareLink("Send that to your computer", item: Source.guideAddress)
+                #endif
                 Link("Who made this music", destination: Source.demoAddress)
             } else if let saved, !isChanging {
                 if let detail = saved.detail { LabeledContent(detail.label, value: detail.value) }
@@ -44,7 +49,7 @@ struct SourceSection: View {
                     .confirmationDialog("Anyone can play and copy this music", isPresented: isAsking, titleVisibility: .visible, presenting: exposed) { source in
                         Button("Use it anyway", role: .destructive) { Task { await use(source) } }
                     } message: { _ in
-                        Text("It's on the internet with nothing to keep strangers out. Unless you have the right to share all of it, put it behind a password or a key first.")
+                        Text("It's on the internet with nothing to keep strangers out. Unless you have the right to share all of it, make the bucket private or have the server ask for a password first.")
                     }
                 if saved != nil { Button("Keep what's saved") { clear() }.disabled(isBusy) }
             }
@@ -163,7 +168,7 @@ extension Source.Kind {
     var help: String {
         switch self {
         case .demo: "Only a demo: a few Creative Commons tracks, which are free to share. Choose another source to play your own, and keep it private."
-        case .backblaze: "Use a read-only key restricted to the music bucket."
+        case .backblaze: "Use a read-only key restricted to the music bucket, and keep the bucket private."
         case .s3: "Amazon, or anything that works like it: R2, Wasabi, MinIO. Use a read-only key that reaches only the music bucket."
         case .web: "A folder on a web server or WebDAV, with what segue publish makes inside it. Have it ask for a name and password: don't put your collection on the internet for anyone to take."
         }
