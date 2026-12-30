@@ -1,5 +1,6 @@
 name = "Rename to segue-apple"
-status = "todo"
+status = "done"
+owner = "claudia"
 description = """
 It plays on the Mac as well, and segue-android is to go beside it.
 
@@ -8,6 +9,6 @@ It plays on the Mac as well, and segue-android is to go beside it.
 - Keep the bundle ids: name.ryall.segue and name.ryall.segue-mac
 - Links to change: this README, segue's README (twice), segue-demo's README and credits.py, and the org project"""
 created_at = "2026-12-30T13:14:39.897091Z"
-updated_at = "2026-12-30T13:14:39.897091Z"
+updated_at = "2026-12-30T13:31:53.004437Z"
 tags = ["housekeeping"]
 priority = "medium"
