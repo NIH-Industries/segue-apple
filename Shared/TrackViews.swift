@@ -13,6 +13,7 @@ struct TrackRow: View {
                 Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
+            DownloadMark(track: track).font(.subheadline)
             VStack(alignment: .trailing) {
                 Text(clock(track.length)).foregroundStyle(.secondary)
                 if let quality = track.quality { Text(quality).foregroundStyle(qualityColor) }

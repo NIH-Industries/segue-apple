@@ -1,0 +1,21 @@
+name = "Play with no internet"
+status = "inprogress"
+owner = "claudia"
+description = """
+Hold a track to download it or its album, and find only those when there's no internet.
+
+- Built 2026-12-30. Downloads are kept apart from the cache, and stay until they are removed
+- Being on wifi isn't taken for having internet: it asks Backblaze, and keeps asking every 30 seconds until there's an answer
+- What isn't downloaded is stepped over in the queue, and played once there's a signal
+- Downloads only arrive while the app is open or playing. Carrying on with it shut would take a background URLSession
+- Tried in the simulator with a made up library
+
+- [ ] Try it on the phone in flight mode
+- [ ] Look at it on the Mac, which has only been built"""
+created_at = "2026-12-30T05:31:39.804634Z"
+updated_at = "2026-12-30T05:31:39.804634Z"
+tags = [
+    "offline",
+    "player",
+    "ui",
+]

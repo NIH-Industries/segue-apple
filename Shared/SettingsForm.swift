@@ -24,6 +24,7 @@ struct SettingsForm: View {
             } footer: {
                 if let problem = model.updateProblem { Text(problem).foregroundStyle(.red) }
             }
+            DownloadsSection()
             Section {
                 Picker("Search and random play", selection: $leastQuality) {
                     Text("Everything").tag(0)

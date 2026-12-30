@@ -85,7 +85,9 @@ struct QueueView: View {
                     }
                 }
                 Section {
-                    ForEach(player.queue) { TrackRow(track: $0.track) }
+                    ForEach(player.queue) { item in
+                        TrackRow(track: item.track).contextMenu { DownloadButtons(track: item.track) }
+                    }
                         .onDelete { player.remove(at: $0) }
                         .onMove { player.move(from: $0, to: $1) }
                     if player.queue.isEmpty { Text("Nothing queued").foregroundStyle(.secondary) }

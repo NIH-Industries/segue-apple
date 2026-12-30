@@ -7,10 +7,11 @@
 - [More places to keep the music](more-places-to-keep-the-music.toml) — priority: low · tags: `storage`
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 
-## In Progress (2)
+## In Progress (3)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
+- [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 
 ## Done (10)
 

@@ -27,6 +27,17 @@ public actor TrackCache {
         return file
     }
 
+    /// A copy for the caller to keep, if it's here. It takes no more room until one of them goes.
+    public func copy(of track: Track) -> URL? {
+        let copy = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        do {
+            try FileManager.default.copyItem(at: directory.appending(path: TrackCache.name(for: track)), to: copy)
+            return copy
+        } catch {
+            return nil
+        }
+    }
+
     /// Hashed, since a key can be longer than a file name may be. The size and
     /// time are part of it so a file that has been retagged is fetched again.
     static func name(for track: Track) -> String {

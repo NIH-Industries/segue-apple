@@ -24,6 +24,20 @@ public final class Player {
     /// Keeps the queue topped up with tracks picked at random.
     public private(set) var isRandom = false
 
+    /// With no signal, what isn't on disk is stepped over but stays queued for when there is.
+    public var isOffline = false {
+        didSet {
+            guard isOffline != oldValue else { return }
+            // Whatever it was waiting for has either failed or is now worth asking for.
+            fetching?.cancel()
+            fetching = nil
+            retry()
+        }
+    }
+    /// What was found not to be on disk while offline.
+    @ObservationIgnored private var missing: Set<UUID> = []
+    private var upNext: Item? { queue.first { !missing.contains($0.id) } ?? queue.first }
+
     /// What has been played, the latest last, which is whatever is playing now.
     private var played: [Item] = []
 
@@ -101,7 +115,7 @@ public final class Player {
     public func add(_ tracks: [Track]) {
         let wasIdle = current == nil && queue.isEmpty
         let index = (queue.lastIndex { !$0.isRandom } ?? -1) + 1
-        if index == 0 { cancelFollow() }
+        if following?.item.isRandom == true { cancelFollow() }
         queue.insert(contentsOf: tracks.filter(\.isPlayable).map { Item(track: $0) }, at: index)
         if wasIdle && !queue.isEmpty { play() } else { fill() }
     }
@@ -119,7 +133,10 @@ public final class Player {
         isRandom = on
         if on {
             fill()
-            if current == nil, queue.isEmpty { isRandom = false }
+            if current == nil, queue.isEmpty {
+                isRandom = false
+                if isOffline { problem = "There's no internet, and nothing downloaded to play" }
+            }
             play()
         } else {
             cancelFollow()
@@ -185,7 +202,7 @@ public final class Player {
 
     public func skip() {
         cancelFollow()
-        guard let next = queue.first else { return finishQueue() }
+        guard let next = upNext else { return finishQueue() }
         finishRamps()
         if isPlaying, isRendering, !resuming, current != nil, files[next.id] != nil {
             crossfade(to: next, Cues.Fades(fadeIn: Cues.crossfade, fadeOut: Cues.crossfade))
@@ -228,6 +245,7 @@ public final class Player {
     public func retry() {
         problem = nil
         dropped = nil
+        missing = []
         fill()
     }
 
@@ -267,7 +285,7 @@ public final class Player {
             return
         }
         if deck.finished { return advance() }
-        guard ramps.isEmpty, let next = queue.first, files[next.id] != nil else { return }
+        guard ramps.isEmpty, let next = upNext, files[next.id] != nil else { return }
 
         if cues.isCut {
             if cues.finish - now <= Player.followAhead { lineUp(next) }
@@ -288,7 +306,7 @@ public final class Player {
 
     /// Starts the next track from silence, if it's here yet.
     private func advance() {
-        guard let next = queue.first else { return finishQueue() }
+        guard let next = upNext else { return finishQueue() }
         if current != nil {
             current = nil
             onChange()
@@ -369,6 +387,12 @@ public final class Player {
     /// here yet or won't open - in which case it's dropped.
     private func load(_ item: Item, on deck: Deck) -> Cues? {
         guard let file = files[item.id] else { return nil }
+        // Removed since, either by hand or to make room.
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            files[item.id] = nil
+            fill()
+            return nil
+        }
         do {
             let gain = try library.loudness(for: item.track)?.gain() ?? 0
             var cues = try library.cues(for: item.track)
@@ -419,9 +443,13 @@ public final class Player {
     // MARK: Fetching
 
     private func topUp() {
-        guard isRandom, queue.count < Player.randomAhead else { return }
-        let known = Set(recent + queue.map(\.track.key))
-        queue += pick(Player.randomAhead - queue.count, known).filter(\.isPlayable).map { Item(track: $0, isRandom: true) }
+        let ready = queue.count { !missing.contains($0.id) }
+        guard isRandom, ready < Player.randomAhead else { return }
+        let queued = queue.map(\.track.key)
+        var picked = pick(Player.randomAhead - ready, Set(recent + queued))
+        // All of them have been played, as a few downloads soon are, so go round again.
+        if picked.isEmpty { picked = pick(Player.randomAhead - ready, Set(queued + (current.map { [$0.track.key] } ?? []))) }
+        queue += picked.filter(\.isPlayable).map { Item(track: $0, isRandom: true) }
     }
 
     /// Keeps the next few tracks on disk, one download at a time and in order.
@@ -430,17 +458,22 @@ public final class Player {
         guard fetching == nil else { return }
         fetching = Task { [weak self] in
             var wait = 2.0
-            while let self, let item = self.queue.prefix(self.isRandom ? Player.randomAhead : Player.prefetch).first(where: { self.files[$0.id] == nil }) {
+            while !Task.isCancelled, let self, let item = self.unfetched {
                 do {
                     let file = try await self.fetch(item.track)
                     if self.queue.contains(item) { self.files[item.id] = file }
                     self.problem = self.dropped
                     wait = 2
+                } catch _ where Task.isCancelled {
+                    return
                 } catch B2Error.notFound {
                     self.drop(item, because: "\(item.track.title) isn't in the bucket")
                 } catch let error as B2Error where error.needsAttention {
                     self.problem = error.localizedDescription
                     break
+                } catch _ where self.isOffline {
+                    self.missing.insert(item.id)
+                    self.topUp()
                 } catch {
                     // Out of signal, most likely - the queue is worth keeping for when it's back.
                     self.log.error("fetching \(item.track.key, privacy: .public): \(error)")
@@ -449,7 +482,25 @@ public final class Player {
                     wait = min(wait * 2, 30)
                 }
             }
-            self?.fetching = nil
+            guard !Task.isCancelled, let self else { return }
+            self.fetching = nil
+            self.sayWhatIsMissing()
+        }
+    }
+
+    private var unfetched: Item? {
+        queue.lazy.filter { !self.missing.contains($0.id) }.prefix(isRandom ? Player.randomAhead : Player.prefetch)
+            .first { self.files[$0.id] == nil }
+    }
+
+    /// Nothing is said of random tracks that others have taken the place of.
+    private func sayWhatIsMissing() {
+        guard isOffline, dropped == nil else { return }
+        let left = queue.filter { missing.contains($0.id) }
+        if !left.isEmpty, left.count == queue.count {
+            problem = "There's no internet - the queue will carry on once there is"
+        } else if left.contains(where: { !$0.isRandom }) {
+            problem = "There's no internet - playing only what's downloaded"
         }
     }
 

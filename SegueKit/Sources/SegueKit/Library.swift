@@ -77,14 +77,28 @@ public final class Library: @unchecked Sendable {
     private var hasQuality: Bool { lock.withLock { connection?.hasQuality ?? false } }
 
     /// Tracks known to sound worse than the least asked for are left out, and
-    /// those not measured are kept.
-    public func search(_ text: String, atLeast kbps: Int = 0, limit: Int = 200) throws -> [Track] {
+    /// those not measured are kept. Given some keys, only those are looked through.
+    public func search(_ text: String, atLeast kbps: Int = 0, only keys: Set<String>? = nil, limit: Int = 200) throws -> [Track] {
         let terms = Library.terms(text)
         if terms.isEmpty { return [] }
         return try tracks("""
             SELECT tracks.*, \(kbpsColumn) FROM search JOIN tracks ON tracks.id = search.rowid \(qualityJoin)
-            WHERE search MATCH ?1 AND (\(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?3) ORDER BY rank LIMIT ?2
-            """, [terms, limit, kbps])
+            WHERE search MATCH ?1 AND (\(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?3) \(isOneOf(keys, 4)) ORDER BY rank LIMIT ?2
+            """, [terms, limit, kbps] + json(keys))
+    }
+
+    /// The tracks with these keys, an album at a time.
+    public func tracks(_ keys: Set<String>) throws -> [Track] {
+        try tracks("SELECT tracks.*, \(kbpsColumn) FROM tracks \(qualityJoin) WHERE 1 \(isOneOf(keys, 1)) ORDER BY tracks.key", json(keys))
+    }
+
+    /// Too many keys for a parameter each, so they go as one list.
+    private func isOneOf(_ keys: Set<String>?, _ parameter: Int) -> String {
+        keys == nil ? "" : "AND tracks.key IN (SELECT value FROM json_each(?\(parameter)))"
+    }
+
+    private func json(_ keys: Set<String>?) throws -> [Any] {
+        try keys.map { [String(decoding: try JSONEncoder().encode($0), as: UTF8.self)] } ?? []
     }
 
     /// Everything in the same directory, in running order.
@@ -98,12 +112,12 @@ public final class Library: @unchecked Sendable {
     }
 
     /// Any tracks at all that can be played, other than those with the keys given.
-    public func random(_ count: Int, atLeast kbps: Int = 0, except keys: Set<String> = []) throws -> [Track] {
+    public func random(_ count: Int, atLeast kbps: Int = 0, except keys: Set<String> = [], only some: Set<String>? = nil) throws -> [Track] {
         // More than are needed, to make up for those that are then left out.
         let found = try tracks("""
             SELECT tracks.*, \(kbpsColumn) FROM tracks \(qualityJoin)
-            WHERE \(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?1 ORDER BY random() LIMIT ?2
-            """, [kbps, count * 2 + keys.count])
+            WHERE (\(kbpsColumn) IS NULL OR \(kbpsColumn) >= ?1) \(isOneOf(some, 3)) ORDER BY random() LIMIT ?2
+            """, [kbps, count * 2 + keys.count] + json(some))
         return Array(found.filter { $0.isPlayable && !keys.contains($0.key) }.prefix(count))
     }
 

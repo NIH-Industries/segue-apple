@@ -12,6 +12,8 @@ final class Model {
     let player: Player
     let covers: Covers
     let scrobbler: Scrobbler
+    let downloads: Downloads
+    let reachability: Reachability
     private(set) var credentials: B2Credentials?
     /// What is open, which changes when a newer one arrives.
     private(set) var installed: LibraryStore.Installed?
@@ -35,13 +37,31 @@ final class Model {
         muted = environment["SEGUE_MUTE"] != nil
         #endif
         let client = B2Client(credentials: credentials, api: api)
-        let cache = try TrackCache(directory: URL.cachesDirectory.appending(path: "tracks")) {
-            try await client.download($0)
+        var probe: @Sendable () async -> Bool = { [api] in await Reachability.answers(api) }
+        #if DEBUG
+        if environment["SEGUE_OFFLINE"] != nil { probe = { false } }
+        #endif
+        let reachability = Reachability(probe: probe)
+        let fetch: @Sendable (String) async throws -> URL = { key in
+            if await reachability.isOffline { throw Reachability.Offline() }
+            do {
+                return try await client.download(key)
+            } catch let error as URLError {
+                if error.code != .cancelled { await reachability.check() }
+                throw error
+            }
         }
+        let cache = try TrackCache(directory: URL.cachesDirectory.appending(path: "tracks"), download: fetch)
+        let downloads = try Downloads(directory: URL.applicationSupportDirectory.appending(path: "downloads")) { track in
+            if let copy = await cache.copy(of: track) { return copy }
+            return try await fetch(track.key)
+        }
+        self.reachability = reachability
+        self.downloads = downloads
         self.client = client
         self.credentials = credentials
         let directory = URL.applicationSupportDirectory.appending(path: "library")
-        store = try LibraryStore(directory: directory) { try await client.download($0) }
+        store = try LibraryStore(directory: directory, download: fetch)
         if let found = LibraryStore.installed(in: directory) {
             do {
                 try library.open(found.library, covers: found.covers)
@@ -52,13 +72,28 @@ final class Model {
             }
         }
         covers = Covers(library: library)
-        player = Player(library: library, muted: muted) { try await cache.file(for: $0) }
-        player.pick = { [library] count, keys in
+        player = Player(library: library, muted: muted) { track in
+            if let file = await downloads.file(for: track) { return file }
+            return try await cache.file(for: track)
+        }
+        player.pick = { [library, downloads, reachability] count, keys in
             let least = UserDefaults.standard.integer(forKey: "leastQuality")
-            return (try? library.random(count, atLeast: least, except: keys)) ?? []
+            return (try? library.random(count, atLeast: least, except: keys,
+                                       only: reachability.isOffline ? downloads.keys : nil)) ?? []
         }
         scrobbler = Scrobbler(player: player)
         remote = RemoteControls(player: player, covers: covers)
+        reachability.onChange = { [weak self] offline in
+            guard let self else { return }
+            self.player.isOffline = offline
+            self.downloads.isOffline = offline
+            if !offline {
+                self.scrobbler.send()
+                Task { await self.update() }
+            }
+        }
+        reachability.start()
+        downloads.resume()
         #if DEBUG
         if let words = environment["SEGUE_QUEUE"] {
             Task {
@@ -87,6 +122,36 @@ final class Model {
         #endif
     }
 
+    // MARK: Finding things, which with no signal is only among the downloads
+
+    /// Changes whenever the same search might find something else.
+    var searchable: String {
+        "\(installed?.library.lastPathComponent ?? "") \(reachability.isOffline ? "\(downloads.count)" : "online")"
+    }
+
+    /// Everything that's downloaded, when offline and not looking for anything in particular.
+    func search(_ words: String, atLeast least: Int) async throws -> [Track] {
+        let library = library
+        guard reachability.isOffline else {
+            return try await Task.detached { try library.search(words, atLeast: least) }.value
+        }
+        // However they sound, since they were asked for.
+        let keys = downloads.keys
+        return try await Task.detached {
+            words.isEmpty ? try library.tracks(keys) : try library.search(words, only: keys)
+        }.value
+    }
+
+    /// As much of it as can be played.
+    func album(of track: Track) throws -> [Track] {
+        let album = try library.album(of: track)
+        guard reachability.isOffline else { return album }
+        let keys = downloads.keys
+        return album.filter { keys.contains($0.key) }
+    }
+
+    func wholeAlbum(of track: Track) -> [Track] { (try? library.album(of: track)) ?? [track] }
+
     /// Looks for a newer library, and has it take the place of this one. What's
     /// playing carries on, since a track is only looked up as it starts.
     func update() async {
@@ -98,6 +163,7 @@ final class Model {
                 try library.open(found.library, covers: found.covers)
                 covers.forget()
                 installed = found
+                downloads.refresh(from: try library.tracks(downloads.keys.union(downloads.waiting.map(\.key))))
             }
             await store.tidy()
             updateProblem = nil
@@ -114,6 +180,7 @@ final class Model {
             try Keychain.save(new, as: .b2)
             credentials = new
             player.retry()
+            downloads.resume()
             Task { await update() }
             return bucket
         } catch {

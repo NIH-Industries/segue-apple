@@ -41,10 +41,12 @@ struct SearchView: View {
         .onChange(of: isWide) { showingQueue = false }
         .onChange(of: scenePhase, initial: true) {
             guard scenePhase == .active else { return }
+            model.reachability.check()
+            model.downloads.resume()
             model.scrobbler.send()
             Task { await model.update() }
         }
-        .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await find() }
+        .task(id: "\(model.searchable) \(leastQuality) \(text)") { await find() }
         #if DEBUG
         .onAppear {
             let environment = ProcessInfo.processInfo.environment
@@ -60,16 +62,26 @@ struct SearchView: View {
 
     private var search: some View {
         NavigationStack {
-            List(tracks) { track in
-                Button { player.add([track]) } label: { TrackRow(track: track) }
-                    .disabled(!track.isPlayable)
-                    .swipeActions(edge: .leading) {
-                        Button("Next") { player.playNext(track) }.tint(.indigo)
-                    }
-                    .contextMenu {
-                        Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { player.playNext(track) }
-                        Button("Queue the album", systemImage: "square.stack") { queueAlbum(of: track) }
-                    }
+            List {
+                if model.reachability.isOffline, model.installed != nil {
+                    Label("No internet - showing what's downloaded", systemImage: "wifi.slash")
+                        .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).listRowSeparator(.hidden)
+                }
+                ForEach(tracks) { track in
+                    Button { player.add([track]) } label: { TrackRow(track: track) }
+                        .disabled(!track.isPlayable)
+                        .swipeActions(edge: .leading) {
+                            Button("Next") { player.playNext(track) }.tint(.indigo)
+                        }
+                        .contextMenu {
+                            Button("Queue", systemImage: "text.line.last.and.arrowtriangle.forward") { player.add([track]) }
+                                .disabled(!track.isPlayable)
+                            Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { player.playNext(track) }
+                            Button("Queue the album", systemImage: "square.stack") { queueAlbum(of: track) }
+                            Divider()
+                            DownloadButtons(track: track)
+                        }
+                }
             }
             .listStyle(.plain)
             .overlay {
@@ -78,11 +90,13 @@ struct SearchView: View {
                 } else if model.installed == nil {
                     NoLibraryView { showingSettings = true }
                 } else if tracks.isEmpty {
-                    if text.isEmpty {
+                    if model.reachability.isOffline, model.downloads.count == 0 {
+                        NothingDownloadedView()
+                    } else if text.isEmpty {
                         ContentUnavailableView {
                             Label("Search for something", systemImage: "music.note")
                         } description: {
-                            Text("Tap a track to queue it, or hold it for the album.")
+                            Text("Tap a track to queue it, or hold it for the album and to download.")
                         } actions: {
                             if !player.isRandom {
                                 Button("Play anything", systemImage: "shuffle") { player.playRandom(true) }
@@ -121,16 +135,15 @@ struct SearchView: View {
         // Long enough to skip the searches for half typed words.
         try? await Task.sleep(for: .milliseconds(150))
         if Task.isCancelled { return }
-        let library = model.library, words = text, least = leastQuality
-        let found = await Task.detached { Result { try library.search(words, atLeast: least) } }.value
-        if Task.isCancelled { return }
-        switch found {
-        case .success(let found): (tracks, problem) = (found, nil)
-        case .failure(let error): (tracks, problem) = ([], error.localizedDescription)
+        do {
+            let found = try await model.search(text, atLeast: leastQuality)
+            if !Task.isCancelled { (tracks, problem) = (found, nil) }
+        } catch {
+            if !Task.isCancelled { (tracks, problem) = ([], error.localizedDescription) }
         }
     }
 
     private func queueAlbum(of track: Track) {
-        do { player.add(try model.library.album(of: track)) } catch { problem = error.localizedDescription }
+        do { player.add(try model.album(of: track)) } catch { problem = error.localizedDescription }
     }
 }

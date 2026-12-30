@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/../SegueKit" || exit 1
 swift build --build-tests || exit 1
 logs="$(mktemp -d)"
-suites="CuesTests|ScrobbleTests|LoudnessTests|LibraryTests|LibraryStoreTests|B2Tests|TrackCacheTests|OutputDeviceTests"
+suites="CuesTests|ScrobbleTests|LoudnessTests|LibraryTests|LibraryStoreTests|B2Tests|TrackCacheTests|DownloadsTests|ReachabilityTests|OutputDeviceTests"
 players="$(grep -oE '@Test func [a-zA-Z]+' Tests/SegueKitTests/PlayerTests.swift | awk '{print $3}')"
 run() { swift test --skip-build --ignore-lock --filter "$1" > "$logs/$2" 2>&1 || echo "$2" >> "$logs/failed"; }
 run "$suites" rules &

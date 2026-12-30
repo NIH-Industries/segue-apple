@@ -151,6 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func refresh() {
         guard let model else { return }
+        model.reachability.check()
+        model.downloads.resume()
         model.scrobbler.send()
         Task { await model.update() }
     }

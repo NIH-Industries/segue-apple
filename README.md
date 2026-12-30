@@ -55,6 +55,15 @@ The shuffle button plays the whole collection at random until it's turned off, l
 quality chosen in settings. Anything queued by hand goes ahead of the random tracks. It downloads ten tracks ahead
 rather than three, to last through places with no signal.
 
+## With no internet
+
+Hold a track, or right click it on a Mac, to download it or its album. Downloads are kept until they are removed, and
+the settings say how much room they take. They only arrive while the app is open or playing, and carry on from where
+they were the next time it is.
+
+With no internet, or on wifi that leads nowhere, search and random play find only what's downloaded. Anything else in the
+queue is stepped over, and played once there's a signal again.
+
 ## Siri
 
 "Shuffle Segue" plays at random without opening the app. "Play Segue", "Pause Segue" and "Next track on Segue" work
@@ -83,6 +92,7 @@ build these environment variables are read at launch:
 | `SEGUE_SHOW_QUEUE` | starts with the queue open, or the popover on a Mac |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
+| `SEGUE_OFFLINE` | behaves as if there's no internet |
 | `SEGUE_MUTE` | plays silently |
 
 ## How it works

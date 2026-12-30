@@ -19,3 +19,4 @@
 - Have an icon
 - Play from the menu bar on a Mac
 - Go back to the start of a track, or to the one before
+- Hold a track to download it or its album, and play what's downloaded when there's no internet

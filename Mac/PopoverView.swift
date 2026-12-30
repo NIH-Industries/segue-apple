@@ -27,7 +27,7 @@ struct PopoverView: View {
                 searchField
                 Divider()
                 Group {
-                    if text.isEmpty { QueueList() } else { results }
+                    if text.isEmpty, !showsDownloads { QueueList() } else { results }
                 }
                 .frame(maxHeight: .infinity)
             }
@@ -37,7 +37,7 @@ struct PopoverView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: opening.count, initial: true) { isSearching = true }
         .onExitCommand(perform: leave)
-        .task(id: "\(model.installed?.library.lastPathComponent ?? "") \(leastQuality) \(text)") { await find() }
+        .task(id: "\(model.searchable) \(leastQuality) \(text)") { await find() }
         .task(id: queued) {
             try? await Task.sleep(for: .seconds(3))
             if !Task.isCancelled { queued = nil }
@@ -58,7 +58,7 @@ struct PopoverView: View {
                 .onKeyPress(.upArrow) { select(selected - 1) }
                 .onKeyPress(.escape) { leave(); return .handled }
                 .onKeyPress(keys: [.return], phases: .down) { press in
-                    guard tracks.indices.contains(selected) else { return .ignored }
+                    guard !text.isEmpty || showsDownloads, tracks.indices.contains(selected) else { return .ignored }
                     let track = tracks[selected]
                     if press.modifiers.contains(.command) {
                         queueAlbum(of: track)
@@ -81,6 +81,8 @@ struct PopoverView: View {
     @ViewBuilder private var results: some View {
         if let problem {
             ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if tracks.isEmpty, model.reachability.isOffline, model.downloads.count == 0 {
+            NothingDownloadedView()
         } else if tracks.isEmpty {
             ContentUnavailableView.search(text: text)
         } else {
@@ -99,6 +101,8 @@ struct PopoverView: View {
                                 Button("Queue") { queue(track) }
                                 Button("Play next") { playNext(track) }
                                 Button("Queue the album") { queueAlbum(of: track) }
+                                Divider()
+                                DownloadButtons(track: track)
                             }
                         }
                     }
@@ -111,10 +115,15 @@ struct PopoverView: View {
         }
     }
 
+    /// Offline there's little enough to list, but the queue comes first.
+    private var showsDownloads: Bool { model.reachability.isOffline && player.queue.isEmpty && !tracks.isEmpty }
+
     private var footer: some View {
         HStack {
             if let queued {
                 Text(queued).lineLimit(1)
+            } else if model.reachability.isOffline, model.installed != nil {
+                Label("No internet - only what's downloaded", systemImage: "wifi.slash")
             } else if !text.isEmpty {
                 Text("↩ queue   ⌥↩ play next   ⌘↩ album")
             } else if model.installed != nil {
@@ -158,7 +167,7 @@ struct PopoverView: View {
 
     private func queueAlbum(of track: Track) {
         do {
-            player.add(try model.library.album(of: track))
+            player.add(try model.album(of: track))
             queued = "Queued \(track.album)"
         } catch {
             problem = error.localizedDescription
@@ -169,12 +178,11 @@ struct PopoverView: View {
         // Long enough to skip the searches for half typed words.
         try? await Task.sleep(for: .milliseconds(150))
         if Task.isCancelled { return }
-        let library = model.library, words = text, least = leastQuality
-        let found = await Task.detached { Result { try library.search(words, atLeast: least) } }.value
-        if Task.isCancelled { return }
-        switch found {
-        case .success(let found): (tracks, problem) = (found, nil)
-        case .failure(let error): (tracks, problem) = ([], error.localizedDescription)
+        do {
+            let found = try await model.search(text, atLeast: leastQuality)
+            if !Task.isCancelled { (tracks, problem) = (found, nil) }
+        } catch {
+            if !Task.isCancelled { (tracks, problem) = ([], error.localizedDescription) }
         }
         selected = 0
     }
@@ -236,7 +244,9 @@ private struct QueueList: View {
                 ForEach(player.queue) { item in
                     TrackRow(track: item.track, coverSize: 32)
                         .contextMenu {
-                            Button("Remove") {
+                            DownloadButtons(track: item.track)
+                            Divider()
+                            Button("Remove from the queue") {
                                 if let index = player.queue.firstIndex(of: item) { player.remove(at: [index]) }
                             }
                         }

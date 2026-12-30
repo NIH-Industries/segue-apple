@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Track: Identifiable, Hashable, Sendable {
+public struct Track: Identifiable, Hashable, Codable, Sendable {
     public var id: Int64
     /// The path below the collection's root, which is also its name in the bucket.
     public var key: String

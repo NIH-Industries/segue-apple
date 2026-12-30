@@ -255,6 +255,68 @@ import Testing
         player.pause()
     }
 
+    @Test func stepsOverWhatIsntDownloadedWhileOffline() async throws {
+        let file = try Self.tone(0.5, seconds: 20)
+        let online = Flag()
+        let player = Player(library: try makeLibrary(), muted: true) { track in
+            guard online.value || track.key.hasPrefix("here") else { throw Reachability.Offline() }
+            return file
+        }
+        player.isOffline = true
+        player.add((1...4).map { track("away\($0).wav", 20) } + [track("here.wav", 20)])
+        try await until { player.current?.track.key == "here.wav" }
+        #expect(player.queue.count == 4 && player.problem != nil)
+        player.skip()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(player.current == nil && player.isWaiting)
+
+        online.value = true
+        player.isOffline = false
+        try await until { player.current?.track.key == "away1.wav" }
+        #expect(player.problem == nil)
+        player.pause()
+    }
+
+    @Test func playsDownloadsAtRandomOverAndOverWhileOffline() async throws {
+        let file = try Self.tone(0.5, seconds: 20)
+        let downloaded: Set = ["here1.wav", "here2.wav", "here3.wav"]
+        let player = Player(library: try makeLibrary(), muted: true) { track in
+            guard downloaded.contains(track.key) else { throw Reachability.Offline() }
+            return file
+        }
+        // Picked before it was known that there's no signal.
+        player.pick = { count, _ in (0..<count).map { self.track("away\($0).wav", 20) } }
+        player.playRandom(true)
+        player.pick = { count, known in downloaded.subtracting(known).prefix(count).map { self.track($0, 20) } }
+        player.isOffline = true
+        for _ in 0..<6 {
+            try await until { player.current != nil && player.position > 0.1 }
+            let last = player.current?.id
+            player.skip()
+            try await until { player.current != nil && player.current?.id != last }
+        }
+        #expect(player.isRandom && player.problem == nil)
+        #expect(player.queue.count < 20)
+        player.pause()
+    }
+
+    @Test func fetchesAgainWhatHasBeenRemovedFromDisk() async throws {
+        let source = try Self.tone(0.5, seconds: 20)
+        let copies = try temporaryDirectory()
+        let player = Player(library: try makeLibrary(), muted: true) { track in
+            let copy = copies.appending(path: track.key)
+            if !FileManager.default.fileExists(atPath: copy.path) { try FileManager.default.copyItem(at: source, to: copy) }
+            return copy
+        }
+        player.add([track("a.wav", 20), track("b.wav", 20)])
+        try await until { player.position > 0.5 }
+        try FileManager.default.removeItem(at: copies.appending(path: "b.wav"))
+        player.seek(to: 14)
+        try await until { player.current?.track.key == "b.wav" }
+        #expect(player.problem == nil)
+        player.pause()
+    }
+
     @Test func randomPlayStaysOffWithNothingToPick() async throws {
         let player = Player(library: Library(), muted: true) { _ in throw B2Error.notFound("") }
         player.playRandom(true)

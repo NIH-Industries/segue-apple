@@ -58,6 +58,14 @@ func makeDatabase(at url: URL, _ sql: String) throws {
         #expect(try Library().random(5).isEmpty)
     }
 
+    @Test func keepsToTheKeysGiven() throws {
+        let keys: Set = ["A/ABBA/Waterloo/02 Hasta mañana.mp3", "not/there.mp3"]
+        #expect(try library.search("abba", only: keys).map(\.id) == [1])
+        #expect(try library.search("abba", only: []).isEmpty)
+        #expect(try library.random(5, only: keys).map(\.id) == [1])
+        #expect(try library.tracks(keys).map(\.id) == [1])
+    }
+
     @Test func leavesPoorTracksOutOfRandomPlay() throws {
         let library = try makeLibrary("""
             INSERT INTO tracks VALUES (1, 'a.mp3', 'a', '', '', '', 1, 1, 1), (2, 'b.mp3', 'b', '', '', '', 1, 1, 1),
