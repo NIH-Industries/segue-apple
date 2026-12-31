@@ -1,0 +1,24 @@
+name = "Put it on the App Store"
+status = "todo"
+description = """
+The iPhone and iPad app, under Mark's own Apple developer account and name.
+
+Done:
+- Privacy policy, live and linked from settings: https://nih-industries.github.io/segue/privacy.html
+- Apple's privacy manifest, in Shared/PrivacyInfo.xcprivacy
+- A demo collection, so there's something to play without setting anything up, for the reviewer too
+
+To do:
+- A contact email address, in the policy and on a support page. Apple wants a support link
+- See whether the name Segue is free on the App Store, and pick another for the listing if not
+- Description, subtitle, keywords and category
+- Screenshots for iPhone and iPad, of the demo's music, whose covers and names are free to show
+- The privacy form. Data Not Collected looks right, but check it against Apple's definitions, Last.fm above all
+- Age rating, price and countries
+- Notes for the reviewer: how to use the demo, and that other sources are for music people own
+- A release build, uploaded and tried through TestFlight first
+- Decide whether the Mac app goes there as well, or stays with Homebrew"""
+created_at = "2026-12-31T00:44:44.247632Z"
+updated_at = "2026-12-31T00:44:44.247632Z"
+tags = ["release"]
+priority = "medium"
