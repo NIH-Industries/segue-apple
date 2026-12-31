@@ -2,12 +2,13 @@
 
 # segue-apple
 
-## Todo (4)
+## Todo (5)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player`
 - [Prepare a collection from the Mac app](prepare-a-collection-from-the-mac-app.toml) — priority: low · tags: `mac`, `library`
 - [Scrobble without needing your own Last.fm key](scrobble-without-needing-your-own-last_fm-key.toml) — priority: medium · tags: `scrobbling`
+- [Try Segue on the iPhone Duo](try-segue-on-the-iphone-duo.toml) — priority: medium · due: 2027-03-15 · tags: `ui`
 
 ## In Progress (5)
 

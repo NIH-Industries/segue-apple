@@ -13,7 +13,8 @@ Done:
 - The listing's words, and notes for the reviewer, are drafted in store/listing.md. bin/screenshots takes the pictures, into tmp/screenshots
 
 To do:
-- Put the listing and the screenshots into App Store Connect
+- Finish filling in App Store Connect. The screenshots went in on 2026-12-31
+- Make a 1.0 build for the launch, since the version there has to match the build's
 - The privacy form. Data Not Collected looks right, but check it against Apple's definitions, Last.fm above all
 - Age rating, price and countries
 - Hear from friends through TestFlight. It's on Mark's phone, and was submitted for outside testers on 2026-12-31. Once Apple approves it, turn on the group's public link
