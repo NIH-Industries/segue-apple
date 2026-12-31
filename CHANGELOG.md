@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings link to the privacy policy
+
 ## 0.1.2 - 2026-12-31
 
 - Point the camera at the code that `segue setup` shows to play your own music, with nothing to type

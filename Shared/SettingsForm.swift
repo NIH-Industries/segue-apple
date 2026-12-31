@@ -36,6 +36,7 @@ struct SettingsForm: View {
                 Text("Goes by how a track sounds, not the bitrate it claims. Queueing an album still queues all of it.")
             }
             ScrobblingSection()
+            Section { Link("Privacy policy", destination: Source.privacyAddress) }
         }
         .approvesLastFM(for: model.scrobbler)
     }

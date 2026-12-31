@@ -17,6 +17,7 @@ public enum Source: Equatable, Sendable {
     public static let demoAddress = URL(string: "https://nih-industries.github.io/segue-demo")!
     /// How to get a collection of your own to where the app can play it.
     public static let guideAddress = URL(string: "https://nih-industries.github.io/segue/")!
+    public static let privacyAddress = URL(string: "https://nih-industries.github.io/segue/privacy.html")!
 
     public var kind: Kind {
         switch self {

@@ -1,0 +1,14 @@
+name = "Scrobble without needing your own Last.fm key"
+status = "todo"
+description = """
+Signing in to Last.fm takes an API key and secret of your own, which is too much to ask of most people. Put one in the app instead.
+
+- Mark creates a Last.fm API account called Segue, as people see its name when they approve it. The old one is called hearken. Three keys are allowed
+- Ask partners@last.fm first: https://www.last.fm/api/tos allows 50,000 requests a month across all of someone's keys, and Segue sends about two a track. It's also for small, non-commercial, personal projects
+- Keep the key and secret out of the repo, which is public, and add them when the app is built. They can still be dug out of the app, but nobody's account can be reached without them approving it
+- Keep using your own key as an option, in case the app's is blocked
+- Change the privacy policy to match, in segue's docs/privacy.html: it says scrobbling is off until you enter a key"""
+created_at = "2026-12-31T00:38:35.530585Z"
+updated_at = "2026-12-31T00:38:35.530585Z"
+tags = ["scrobbling"]
+priority = "medium"
