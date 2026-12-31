@@ -10,14 +10,13 @@ Done:
 - The bundle id, name.ryall.segue, and the app in App Store Connect, both registered on 2026-12-31. It's listed as Segue Player, since Segue is taken, but stays Segue on the home screen
 - A contact address, segue@ryall.name, in the policy and at the support link: https://nih-industries.github.io/segue/#support
 - bin/testflight makes the App Store's build and uploads it. The first, 0.1.2 (20261231.0058), went up on 2026-12-31
+- The listing's words, and notes for the reviewer, are drafted in store/listing.md. bin/screenshots takes the pictures, into tmp/screenshots
 
 To do:
-- Description, subtitle, keywords and category
-- Screenshots for iPhone and iPad, of the demo's music, whose covers and names are free to show
+- Put the listing and the screenshots into App Store Connect
 - The privacy form. Data Not Collected looks right, but check it against Apple's definitions, Last.fm above all
 - Age rating, price and countries
-- Notes for the reviewer: how to use the demo, and that other sources are for music people own
-- Try the TestFlight build on a phone and an iPad, starting from the demo with nothing set up
+- Hear from friends through TestFlight. It's on Mark's phone, and was submitted for outside testers on 2026-12-31. Once Apple approves it, turn on the group's public link
 - Decide whether the Mac app goes there as well, or stays with Homebrew"""
 created_at = "2026-12-31T00:44:44.247632Z"
 updated_at = "2026-12-31T00:56:16.274965Z"

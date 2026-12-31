@@ -1,0 +1,59 @@
+#!/bin/sh
+# Takes the App Store's pictures, of the demo's music, into tmp/screenshots.
+#
+#     bin/screenshots
+#
+# Uses simulators made for it and deleted afterwards, so there's nothing of anyone's in them.
+set -e
+cd "$(dirname "$0")/.."
+out="$PWD/tmp/screenshots"
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-5
+app=tmp/screenshots-build/Build/Products/Debug-iphonesimulator/Segue.app
+rm -rf "$out"
+mkdir -p "$out"
+xcodegen generate --quiet
+xcodebuild -quiet -project Segue.xcodeproj -scheme Segue -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath tmp/screenshots-build build
+
+# name, how long to play for first, light or dark, then what to set
+shot() {
+  xcrun simctl ui "$sim" appearance "$3"
+  shot_to="$out/$device-$1.png"
+  wait_for="$2"
+  shift 3
+  env SIMCTL_CHILD_SEGUE_MUTE=1 "$@" xcrun simctl launch --terminate-running-process "$sim" name.ryall.segue > /dev/null
+  sleep "$wait_for"
+  xcrun simctl io "$sim" screenshot "$shot_to" 2> /dev/null
+}
+
+pictures() {
+  device="$1"
+  sim="$(xcrun simctl create "segue-$device" "$2" "$runtime")"
+  trap 'xcrun simctl shutdown "$sim" 2> /dev/null; xcrun simctl delete "$sim"' EXIT
+  xcrun simctl boot "$sim"
+  xcrun simctl bootstatus "$sim" > /dev/null
+  xcrun simctl status_bar "$sim" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularBars 4
+  xcrun simctl install "$sim" "$app"
+  # The first time, it has the library to fetch.
+  shot warm-up 12 light SIMCTL_CHILD_SEGUE_QUEUE=komiku
+  rm "$out/$device-warm-up.png"
+  if [ "$device" = iphone ]; then
+    shot 1-playing 25 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SHOW_QUEUE=1
+  fi
+  shot 2-search 15 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SEARCH=music
+  # An iPad shows the search beside it, which would otherwise be empty.
+  if [ "$device" = iphone ]; then
+    shot 3-random 20 dark SIMCTL_CHILD_SEGUE_RANDOM=1 SIMCTL_CHILD_SEGUE_SHOW_QUEUE=1
+  else
+    shot 3-random 20 dark SIMCTL_CHILD_SEGUE_RANDOM=1 SIMCTL_CHILD_SEGUE_SEARCH=kimiko
+  fi
+}
+
+# Sizes that App Store Connect takes: 6.9 inch and 13 inch.
+(pictures iphone com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max) &
+phone=$!
+(pictures ipad com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB) &
+pad=$!
+wait $phone
+wait $pad
+sips -g pixelWidth -g pixelHeight "$out"/*.png
