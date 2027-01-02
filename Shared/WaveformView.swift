@@ -72,6 +72,8 @@ struct WaveformSlider: View {
     /// over, but also before onEnded is told of the end of one, which can't go by it.
     @GestureState private var target: Double?
     @State private var direction = Direction()
+    /// Where a pointer or a Pencil is held over it, to see where pressing would go.
+    @State private var hover: Double?
     let waveform: Waveform
 
     private var position: Double { target ?? player.position }
@@ -88,8 +90,13 @@ struct WaveformSlider: View {
                     }.onEnded { value in
                         if direction.isAlong(value) { player.seek(to: seconds(at: value.location.x, of: space.size.width)) }
                     })
+                    .onContinuousHover { phase in
+                        if case .active(let point) = phase { hover = point.x } else { hover = nil }
+                    }
                     .overlay(alignment: .topLeading) {
-                        if let target { marker(at: target, in: space.size) }
+                        if let marked = target ?? hover.map({ seconds(at: $0, of: space.size.width) }) {
+                            marker(at: marked, in: space.size)
+                        }
                     }
             }
             Text(clock(player.duration)).monospacedDigit()
@@ -102,22 +109,21 @@ struct WaveformSlider: View {
         }
     }
 
-    /// On a phone it stands clear of the finger, which covers the rest.
+    /// On a phone or iPad it stands clear of the finger, which covers the rest.
     private func marker(at target: Double, in size: CGSize) -> some View {
         #if os(iOS)
-        let above = 44.0
+        let (above, font) = (44.0, Font.title3)
         #else
-        let above = 0.0
+        let (above, font) = (14.0, Font.callout)
         #endif
         let x = target / waveform.seconds * size.width
         return ZStack(alignment: .topLeading) {
             Capsule().fill(.tint).frame(width: 3, height: size.height + above).position(x: x, y: (size.height - above) / 2)
-            if above > 0 {
-                Text(clock(target)).font(.title3.bold()).monospacedDigit().foregroundStyle(.white)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(.tint, in: .capsule)
-                    .position(x: x, y: -above)
-            }
+            Text(clock(target)).font(font.bold()).monospacedDigit().foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(.tint, in: .capsule)
+                .fixedSize()
+                .position(x: x, y: -above)
         }
         .allowsHitTesting(false)
     }

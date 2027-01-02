@@ -23,8 +23,12 @@ The terminal player draws the shape of the whole playing track, winamp style, si
 
 
 
-- Dragged on a real phone: it didn't move on letting go, as the drag is forgotten before onEnded is told of it. Fixed, and a marker with the time now stands above the finger. Checked with XCUITest, dragging while playing and paused, tapping, and scrolling from on top of it"""
+- Dragged on a real phone: it didn't move on letting go, as the drag is forgotten before onEnded is told of it. Fixed, and a marker with the time now stands above the finger. Checked with XCUITest, dragging while playing and paused, tapping, and scrolling from on top of it
+
+
+
+- Holding a pointer or a Pencil over it shows the marker and the time there, without moving anything. Seen on the Mac with the hover forced on, as the simulator doesn't pass hovering on. Still to do: hover for real with a mouse and a Pencil"""
 created_at = "2027-01-02T03:34:57.126543Z"
-updated_at = "2027-01-02T04:45:09.636123Z"
+updated_at = "2027-01-02T04:52:41.472016Z"
 tags = ["ui"]
 priority = "low"
