@@ -71,6 +71,6 @@ No sign in is needed. The app starts with a demo collection of 25 Creative Commo
 
 To play their own music, people enter a read-only key or password for storage that they control, in Settings. The app doesn't offer, find or share music, and warns people if their collection is open to the public.
 
-It plays in the background, which is what the audio background mode is for. The segue:// link carries a storage key from our free command line tool, shown as a QR code. The app always asks before using one.
+It plays in the background, which is what the audio background mode is for. The segue:// link carries a storage key or password, from a QR code shown by our free command line tool or by the app on another of their devices. The app always asks before using one.
 
 Last.fm is optional, and off until someone enters their own API key.

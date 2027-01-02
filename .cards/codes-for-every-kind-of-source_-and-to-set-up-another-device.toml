@@ -1,5 +1,5 @@
 name = "Codes for every kind of source, and to set up another device"
-status = "inprogress"
+status = "done"
 owner = "claudia"
 description = """
 The code only worked for Backblaze. Once one device is set up, it should be able to set up the rest.
@@ -11,9 +11,12 @@ The code only worked for Backblaze. Once one device is set up, it should be able
 - A Mac has no camera app to scan with, so it can show a code but not take one
 
 
-- Asks for a face, fingerprint or passcode before showing the code. Tried with a fingerprint in the simulator. A device with no passcode should skip it, which a simulator can't show, and a Mac is still to try"""
+- Asks for a face, fingerprint or passcode before showing the code. Tried with a fingerprint in the simulator. A device with no passcode should skip it, which a simulator can't show, and a Mac is still to try
+
+
+- Scanned for real from Mark's iPhone to the iPad on 2027-01-02, and released as 0.3.0. Showing one on a Mac is still to be tried"""
 created_at = "2027-01-02T01:49:31.709003Z"
-updated_at = "2027-01-02T01:53:48.440633Z"
+updated_at = "2027-01-02T02:02:02.997275Z"
 tags = [
     "ui",
     "storage",
