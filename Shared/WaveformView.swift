@@ -53,22 +53,28 @@ struct PositionBar: View {
 
 /// A waveform to drag along, or tap, to move through the track.
 struct WaveformSlider: View {
-    private enum Drag {
-        case idle
-        /// Up or down, which is for whatever it's in to scroll.
-        case scrolling
-        case to(Double)
+    /// Which way a drag set off. Up or down is for whatever it's in to scroll.
+    private final class Direction {
+        private var start: CGPoint?
+        private var isAlong = false
+
+        func isAlong(_ value: DragGesture.Value) -> Bool {
+            if start != value.startLocation {
+                start = value.startLocation
+                isAlong = abs(value.translation.width) >= abs(value.translation.height)
+            }
+            return isAlong
+        }
     }
 
     @Environment(Player.self) private var player
-    /// Goes back to idle by itself if the drag is taken over.
-    @GestureState private var drag = Drag.idle
+    /// Only for showing where it would go. It's forgotten by itself if the drag is taken
+    /// over, but also before onEnded is told of the end of one, which can't go by it.
+    @GestureState private var target: Double?
+    @State private var direction = Direction()
     let waveform: Waveform
 
-    private var position: Double {
-        if case .to(let position) = drag { return position }
-        return player.position
-    }
+    private var position: Double { target ?? player.position }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -77,15 +83,14 @@ struct WaveformSlider: View {
                 WaveformView(waveform: waveform, cues: player.cues, position: position)
                     .contentShape(.rect)
                     .onTapGesture { player.seek(to: seconds(at: $0.x, of: space.size.width)) }
-                    .gesture(DragGesture(minimumDistance: 8).updating($drag) { value, drag, _ in
-                        switch drag {
-                        case .scrolling: return
-                        case .idle where abs(value.translation.height) > abs(value.translation.width): drag = .scrolling
-                        default: drag = .to(seconds(at: value.location.x, of: space.size.width))
-                        }
+                    .gesture(DragGesture(minimumDistance: 8).updating($target) { value, target, _ in
+                        if direction.isAlong(value) { target = seconds(at: value.location.x, of: space.size.width) }
                     }.onEnded { value in
-                        if case .to = drag { player.seek(to: seconds(at: value.location.x, of: space.size.width)) }
+                        if direction.isAlong(value) { player.seek(to: seconds(at: value.location.x, of: space.size.width)) }
                     })
+                    .overlay(alignment: .topLeading) {
+                        if let target { marker(at: target, in: space.size) }
+                    }
             }
             Text(clock(player.duration)).monospacedDigit()
         }
@@ -93,7 +98,28 @@ struct WaveformSlider: View {
             Slider(value: Binding(get: { player.position }, set: { player.seek(to: $0) }), in: 0...max(player.duration, 1)) {
                 Text("Position")
             }
+            .accessibilityValue("\(clock(player.position)) of \(clock(player.duration))")
         }
+    }
+
+    /// On a phone it stands clear of the finger, which covers the rest.
+    private func marker(at target: Double, in size: CGSize) -> some View {
+        #if os(iOS)
+        let above = 44.0
+        #else
+        let above = 0.0
+        #endif
+        let x = target / waveform.seconds * size.width
+        return ZStack(alignment: .topLeading) {
+            Capsule().fill(.tint).frame(width: 3, height: size.height + above).position(x: x, y: (size.height - above) / 2)
+            if above > 0 {
+                Text(clock(target)).font(.title3.bold()).monospacedDigit().foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(.tint, in: .capsule)
+                    .position(x: x, y: -above)
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     /// Only ever somewhere that's played.

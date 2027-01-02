@@ -19,8 +19,12 @@ The terminal player draws the shape of the whole playing track, winamp style, si
 
 
 - 2027-01-02: built, not released. The waveform takes the place of the bar on the phone, iPad and Mac, and can be dragged or tapped in the queue and on the Mac. It's fetched after the library and covers, and the old ones are used until the new ones arrive. The apps skip the silence before a hidden track as well
-- Seen in the simulator with the demo. Still to do: drag it on a real phone, look at it on the Mac, and publish the demo again with segue's next release so that it has waveforms"""
+- Seen in the simulator with the demo. Still to do: drag it on a real phone, look at it on the Mac, and publish the demo again with segue's next release so that it has waveforms
+
+
+
+- Dragged on a real phone: it didn't move on letting go, as the drag is forgotten before onEnded is told of it. Fixed, and a marker with the time now stands above the finger. Checked with XCUITest, dragging while playing and paused, tapping, and scrolling from on top of it"""
 created_at = "2027-01-02T03:34:57.126543Z"
-updated_at = "2027-01-02T04:24:09.357150Z"
+updated_at = "2027-01-02T04:45:09.636123Z"
 tags = ["ui"]
 priority = "low"

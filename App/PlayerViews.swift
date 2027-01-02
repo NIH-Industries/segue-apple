@@ -78,9 +78,10 @@ struct QueueView: View {
                             Text(track.title).font(.headline).multilineTextAlignment(.center)
                             Text("\(track.artist) · \(track.album)").font(.subheadline).foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
+                            // In with these, as a list cuts off what sticks out of a row and its marker does.
+                            PositionSlider().font(.footnote).padding(.top, 8)
                         }
                         .frame(maxWidth: .infinity)
-                        PositionSlider().font(.footnote)
                         TransportButtons().buttonStyle(.borderless).frame(maxWidth: .infinity)
                     }
                 }
