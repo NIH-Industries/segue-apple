@@ -58,6 +58,8 @@ public final class Library: @unchecked Sendable {
     }
 
     private var connection: Connection?
+    /// Apart from the rest, since they come later and change more often.
+    private var heard: Connection?
     private let lock = NSLock()
 
     /// An empty library, until there is one to open.
@@ -74,7 +76,14 @@ public final class Library: @unchecked Sendable {
     }
 
     /// Leaves it as empty as it began.
-    public func close() { lock.withLock { connection = nil } }
+    public func close() { lock.withLock { (connection, heard) = (nil, nil) } }
+
+    public func open(waveforms url: URL) throws {
+        let opened = try Connection(url: url, covers: nil)
+        // Only to see that it's what it should be.
+        try opened.query("SELECT key, seconds, shape FROM waveforms LIMIT 1", []) { _ in }
+        lock.withLock { heard = opened }
+    }
 
     private var hasCovers: Bool { lock.withLock { connection?.hasCovers ?? false } }
     private var hasQuality: Bool { lock.withLock { connection?.hasQuality ?? false } }
@@ -136,6 +145,8 @@ public final class Library: @unchecked Sendable {
             case "cue_in": cues.cueIn = seconds
             case "segue": cues.next = seconds
             case "cue_out": cues.cueOut = seconds
+            case "gap": cues.gapStart = seconds
+            case "resume": cues.resume = seconds
             default: break
             }
         }
@@ -146,6 +157,19 @@ public final class Library: @unchecked Sendable {
         var found: Loudness?
         try query("SELECT lufs, peak FROM loudness WHERE key = ?1", [track.key]) { row in
             found = Loudness(lufs: sqlite3_column_double(row, 0), peak: sqlite3_column_double(row, 1))
+        }
+        return found
+    }
+
+    /// For a track that segue has listened to, from a segue that publishes them.
+    public func waveform(for track: Track) throws -> Waveform? {
+        var found: Waveform?
+        try lock.withLock {
+            try heard?.query("SELECT seconds, shape FROM waveforms WHERE key = ?1", [track.key]) { row in
+                guard let bytes = sqlite3_column_blob(row, 1) else { return }
+                found = Waveform(seconds: sqlite3_column_double(row, 0),
+                                 shape: Data(bytes: bytes, count: Int(sqlite3_column_bytes(row, 1))))
+            }
         }
         return found
     }

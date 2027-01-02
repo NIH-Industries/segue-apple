@@ -266,6 +266,72 @@
       }
     },
     {
+      "marks": {
+        "gap": 60,
+        "resume": 160,
+        "segue": 190
+      },
+      "overlap": 5,
+      "name": "silence before a hidden track",
+      "length": 200,
+      "position": 190,
+      "expect": {
+        "start": 0.0,
+        "finish": 200.0,
+        "length": 100.0,
+        "handover": 190,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": true,
+        "fade_in": 0.3,
+        "fade_out": 10.0
+      }
+    },
+    {
+      "marks": {
+        "gap": 60,
+        "resume": 160,
+        "cue_out": 150
+      },
+      "overlap": 5,
+      "name": "silence past cue out",
+      "length": 200,
+      "position": 145,
+      "expect": {
+        "start": 0.0,
+        "finish": 150,
+        "length": 150.0,
+        "handover": 145,
+        "handover_without_overlap": 150,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
+      "marks": {
+        "cue_in": 70,
+        "gap": 60,
+        "resume": 160
+      },
+      "overlap": 5,
+      "name": "silence before cue in",
+      "length": 200,
+      "position": 195,
+      "expect": {
+        "start": 70.0,
+        "finish": 200.0,
+        "length": 130.0,
+        "handover": 195.0,
+        "handover_without_overlap": 200.0,
+        "cut": false,
+        "fades_out": false,
+        "fade_in": 5.0,
+        "fade_out": 5.0
+      }
+    },
+    {
       "marks": {},
       "overlap": 5,
       "name": "shorter than the overlap",

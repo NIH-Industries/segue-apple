@@ -16,18 +16,36 @@ public struct Cues: Equatable, Sendable {
     public var cueIn: Double?
     public var next: Double?
     public var cueOut: Double?
+    /// The long silence a hidden track hides behind, from one mark to the other.
+    public var gapStart: Double?
+    public var resume: Double?
 
-    public init(length: Double, cueIn: Double? = nil, next: Double? = nil, cueOut: Double? = nil) {
+    public init(length: Double, cueIn: Double? = nil, next: Double? = nil, cueOut: Double? = nil,
+                gapStart: Double? = nil, resume: Double? = nil) {
         fileLength = length
         self.cueIn = cueIn
         self.next = next
         self.cueOut = cueOut
+        self.gapStart = gapStart
+        self.resume = resume
     }
 
     public var start: Double { min(max(cueIn ?? 0, 0), fileLength) }
     /// Never past the end of the file, whatever the mark says.
     public var finish: Double { max(min(cueOut ?? fileLength, fileLength), start) }
-    public var length: Double { finish - start }
+    /// How long it plays for, less any silence skipped on the way.
+    public var length: Double { finish - start - (gap.map { $0.upperBound - $0.lowerBound } ?? 0) }
+
+    /// The silence to skip, or nil when its marks don't make sense together.
+    public var gap: Range<Double>? {
+        guard let gapStart, let resume, gapStart >= start, gapStart < resume, resume < finish else { return nil }
+        return gapStart..<resume
+    }
+
+    /// Whether any of it is heard, at this point in the file.
+    public func plays(at position: Double) -> Bool {
+        position >= start && position <= finish && gap?.contains(position) != true
+    }
 
     public func handover(overlap: Double = Cues.crossfade) -> Double {
         if overlap == 0 { return finish }

@@ -18,6 +18,10 @@ public final class Player {
     public private(set) var queue: [Item] = []
     public private(set) var position = 0.0
     public private(set) var duration = 0.0
+    /// Where the current track starts and stops, and what it skips.
+    public private(set) var cues = Cues(length: 0)
+    /// The shape of the current track, if segue has listened to it.
+    public private(set) var waveform: Waveform?
     /// Meant to be playing, though it may be waiting for a download.
     public private(set) var isPlaying = false
     public private(set) var problem: String?
@@ -80,7 +84,6 @@ public final class Player {
     @ObservationIgnored let master = AVAudioMixerNode()
     @ObservationIgnored private var deck: Deck
     @ObservationIgnored private var other: Deck
-    @ObservationIgnored private var cues = Cues(length: 0)
     /// The next track, lined up on the other deck to start as this one stops.
     @ObservationIgnored private var following: (item: Item, cues: Cues)?
     @ObservationIgnored private var ramps: [Ramp] = []
@@ -233,12 +236,18 @@ public final class Player {
         onChange()
     }
 
+    /// For when newer ones have arrived.
+    public func refreshWaveform() {
+        waveform = current.flatMap { try? library.waveform(for: $0.track) }
+    }
+
     private func clearCurrent() {
         deck.stop()
         resuming = false
         current = nil
         position = 0
         duration = 0
+        waveform = nil
     }
 
     /// Forgets everything, as when the tracks are to come from somewhere else.
@@ -288,6 +297,15 @@ public final class Player {
         let now = deck.position
         // Only as often as anyone could read it, since the screen redraws for each.
         if abs(now - position) >= 0.25 { position = now }
+
+        if let gap = cues.gap, gap.contains(now) {
+            // Anything lined up was for when the silence would have been played.
+            cancelFollow()
+            deck.silence()
+            position = gap.upperBound
+            resuming = true
+            return onChange()
+        }
 
         if let following {
             if other.hasStarted || deck.finished { follow(following.item, following.cues) }
@@ -370,6 +388,7 @@ public final class Player {
         recent = (recent + [item.track.key]).suffix(Player.remembered)
         position = loaded.start
         duration = loaded.finish
+        refreshWaveform()
         unheard = needed(loaded.length)
         startedAt = Date()
         fill()
@@ -389,6 +408,7 @@ public final class Player {
         isRandom = false
         position = 0
         duration = 0
+        waveform = nil
         onChange()
     }
 

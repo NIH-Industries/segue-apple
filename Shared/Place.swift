@@ -53,8 +53,8 @@ final class Place {
         self.source = source
     }
 
-    /// Looks for a newer library, handing it over to be opened if there is one.
-    func update(open: (LibraryStore.Installed) throws -> Void) async {
+    /// Looks for a newer library, handing it over to be opened if there is one, and then for its waveforms.
+    func update(open: (LibraryStore.Installed) throws -> Void, openWaveforms: (URL) throws -> Void) async {
         guard !isUpdating else { return }
         isUpdating = true
         defer { isUpdating = false }
@@ -67,6 +67,15 @@ final class Place {
             updateProblem = nil
         } catch {
             updateProblem = error.localizedDescription
+            return
+        }
+        // Nothing is said if they can't be had, as everything works without them.
+        guard let waveforms = try? await store.updateWaveforms() else { return }
+        do {
+            try openWaveforms(waveforms)
+            await store.tidy()
+        } catch {
+            try? FileManager.default.removeItem(at: waveforms)
         }
     }
 

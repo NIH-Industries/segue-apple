@@ -26,7 +26,7 @@ import Testing
         func forget() { requests = [] }
 
         /// What segue publish does.
-        func publish(title: String, covers: Bool = true, version: Int = 1, damaged: Bool = false) throws {
+        func publish(title: String, covers: Bool = true, version: Int = 1, damaged: Bool = false, waveform: String? = nil) throws {
             var files = ["library": try add("library", compressed: true, damaged: damaged, """
                 CREATE TABLE tracks (id INTEGER PRIMARY KEY, key TEXT, title TEXT, artist TEXT, album TEXT);
                 CREATE VIRTUAL TABLE search USING fts5(title, content = 'tracks', content_rowid = 'id');
@@ -37,6 +37,12 @@ import Testing
                 files["covers"] = try add("covers", compressed: false, damaged: false, """
                     CREATE TABLE covers (folder TEXT, album TEXT, image BLOB);
                     INSERT INTO covers VALUES ('x', 'one', x'01');
+                    """)
+            }
+            if let waveform {
+                files["waveforms"] = try add("waveforms", compressed: true, damaged: false, """
+                    CREATE TABLE waveforms (key TEXT PRIMARY KEY, seconds REAL, shape BLOB) WITHOUT ROWID;
+                    INSERT INTO waveforms VALUES ('x/1.mp3', 9, x'\(waveform)');
                     """)
             }
             let manifest: [String: Any] = ["version": version, "published": "2026-12-26T04:00:00Z", "tracks": 1, "files": files]
@@ -102,6 +108,30 @@ import Testing
         try await bucket.publish(title: "third", version: 2)
         await #expect(throws: LibraryStore.Failure.tooNew) { try await store.update() }
         #expect(LibraryStore.installed(in: directory) == first)
+    }
+
+    @Test func fetchesWaveformsAfterTheRestAndKeepsTheOldOnesMeanwhile() async throws {
+        try await bucket.publish(title: "first", waveform: "01")
+        let first = try #require(try await store.update())
+        #expect(first.waveforms == nil)
+        #expect(await bucket.requests.count == 3)
+        let old = try #require(try await store.updateWaveforms())
+        await store.tidy()
+        #expect(LibraryStore.installed(in: directory)?.waveforms == old)
+        #expect(try await store.updateWaveforms() == nil)
+
+        // Only they have changed, so there's no library to open again.
+        await bucket.forget()
+        try await bucket.publish(title: "first", waveform: "02")
+        #expect(try await store.update() == nil)
+        await store.tidy()
+        #expect(LibraryStore.installed(in: directory)?.waveforms == old)
+        let new = try #require(try await store.updateWaveforms())
+        #expect(new != old)
+        await store.tidy()
+        #expect(LibraryStore.installed(in: directory)?.waveforms == new)
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(await bucket.requests.count == 2)
     }
 
     @Test func saysWhenNothingHasBeenPublished() async {

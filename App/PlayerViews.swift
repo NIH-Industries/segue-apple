@@ -27,7 +27,7 @@ struct NowPlayingBar: View {
                     TransportButtons()
                 }
                 if player.current != nil {
-                    ProgressView(value: min(player.position, player.duration), total: max(player.duration, 1))
+                    PositionBar(height: 20)
                 }
             }
             .padding()

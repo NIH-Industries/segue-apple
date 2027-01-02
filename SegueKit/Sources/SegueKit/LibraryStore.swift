@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The library and covers that segue publish put beside the music, kept on the
+/// The library, covers and waveforms that segue publish put beside the music, kept on the
 /// phone and replaced when there are newer ones.
 public actor LibraryStore {
     public struct Manifest: Codable, Equatable, Sendable {
@@ -14,6 +14,7 @@ public actor LibraryStore {
         struct Files: Codable, Equatable, Sendable {
             var library: File
             var covers: File?
+            var waveforms: File?
         }
         var version: Int
         public var published: Date
@@ -26,6 +27,8 @@ public actor LibraryStore {
         public let manifest: Manifest
         public let library: URL
         public let covers: URL?
+        /// Those from before, until the newest have arrived.
+        public let waveforms: URL?
     }
 
     public enum Failure: Error, Equatable, LocalizedError {
@@ -76,15 +79,28 @@ public actor LibraryStore {
         let library = directory.appending(path: local(manifest.files.library))
         let covers = manifest.files.covers.map { directory.appending(path: local($0)) }
         guard ([library] + (covers.map { [$0] } ?? [])).allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { return nil }
-        return Installed(manifest: manifest, library: library, covers: covers)
+        return Installed(manifest: manifest, library: library, covers: covers, waveforms: waveforms(for: manifest, in: directory))
     }
 
-    /// Fetches whatever has changed. Gives back what to open, or nil when
-    /// there is nothing newer. What was there before is left until `tidy`,
-    /// since it is still open.
+    private static func waveforms(for manifest: Manifest, in directory: URL) -> URL? {
+        guard let file = manifest.files.waveforms else { return nil }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        let newest = local(file)
+        let name = names.contains(newest) ? newest : names.first { $0.hasPrefix("waveforms-") && $0.hasSuffix(".db") }
+        return name.map { directory.appending(path: $0) }
+    }
+
+    /// Fetches whatever has changed of the library and covers. Gives back what to
+    /// open, or nil when neither is newer. What was there before is left until
+    /// `tidy`, since it is still open.
     public func update() async throws -> Installed? {
         let manifest = try await fetchManifest()
-        if manifest.files == LibraryStore.installed(in: directory)?.manifest.files { return nil }
+        let before = LibraryStore.installed(in: directory)?.manifest.files
+        if manifest.files == before { return nil }
+        if let before, before.library == manifest.files.library, before.covers == manifest.files.covers {
+            try save(manifest)
+            return nil
+        }
 
         for file in [manifest.files.library, manifest.files.covers].compactMap({ $0 }) { try await fetch(file) }
         let library = directory.appending(path: LibraryStore.local(manifest.files.library))
@@ -96,14 +112,28 @@ public actor LibraryStore {
             for url in [library, covers].compactMap({ $0 }) { try? FileManager.default.removeItem(at: url) }
             throw Failure.damaged("The library")
         }
+        try save(manifest)
+        return LibraryStore.installed(in: directory)
+    }
+
+    /// Fetches the waveforms that go with what is installed, which can do without
+    /// them meanwhile. Gives back what to open, or nil when there are no newer ones.
+    public func updateWaveforms() async throws -> URL? {
+        guard let file = LibraryStore.installed(in: directory)?.manifest.files.waveforms else { return nil }
+        let url = directory.appending(path: LibraryStore.local(file))
+        if FileManager.default.fileExists(atPath: url.path) { return nil }
+        try await fetch(file)
+        return url
+    }
+
+    private func save(_ manifest: Manifest) throws {
         try LibraryStore.encode(manifest).write(to: directory.appending(path: LibraryStore.manifestName), options: .atomic)
-        return Installed(manifest: manifest, library: library, covers: covers)
     }
 
     /// Removes everything but what is installed.
     public func tidy() {
         guard let installed = LibraryStore.installed(in: directory) else { return }
-        let keep = Set([installed.library, installed.covers].compactMap { $0?.lastPathComponent } + [LibraryStore.manifestName])
+        let keep = Set([installed.library, installed.covers, installed.waveforms].compactMap { $0?.lastPathComponent } + [LibraryStore.manifestName])
         for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where !keep.contains(name) {
             try? FileManager.default.removeItem(at: directory.appending(path: name))
         }
@@ -122,7 +152,7 @@ public actor LibraryStore {
         if let found = try? JSONDecoder().decode(Version.self, from: data), found.version > 1 { throw Failure.tooNew }
         guard let manifest = try? LibraryStore.decode(data) else { throw Failure.damaged(LibraryStore.manifestName) }
         // The names become paths, so they had better only be names.
-        let files = [manifest.files.library, manifest.files.covers].compactMap { $0 }
+        let files = [manifest.files.library, manifest.files.covers, manifest.files.waveforms].compactMap { $0 }
         guard files.allSatisfy({ !$0.name.contains("/") && !$0.name.hasPrefix(".") }) else {
             throw Failure.damaged(LibraryStore.manifestName)
         }

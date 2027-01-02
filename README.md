@@ -67,10 +67,10 @@ There's no Siri on the Mac yet.
 
 ## The library
 
-The app fetches the library and covers from beside the music, where segue puts them:
+The app fetches the library, covers and waveforms from beside the music, where segue puts them:
 
     segue scan /Volumes/music
-    segue analyse       # where tracks start, stop and hand over, and how loud they are
+    segue analyse       # where tracks start, stop and hand over, how loud they are, and their shape
     segue covers        # album art
     segue quality       # how good each track sounds
     segue publish       # puts them beside the music, for the next sync to take along

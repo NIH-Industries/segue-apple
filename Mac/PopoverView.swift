@@ -209,7 +209,7 @@ private struct NowPlayingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 buttons
             }
-            if player.current != nil { PositionSlider().labelsHidden().controlSize(.small).font(.footnote) }
+            if player.current != nil { PositionSlider(waveformHeight: 32).labelsHidden().controlSize(.small).font(.footnote) }
             if let problem = player.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
         }
     }

@@ -2,24 +2,24 @@
 
 # segue-apple
 
-## Todo (8)
+## Todo (7)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player`
 - [Prepare a collection from the Mac app](prepare-a-collection-from-the-mac-app.toml) — priority: low · tags: `mac`, `library`
 - [Scrobble without needing your own Last.fm key](scrobble-without-needing-your-own-last_fm-key.toml) — priority: medium · tags: `scrobbling`
 - [Try Segue on the iPhone Duo](try-segue-on-the-iphone-duo.toml) — priority: medium · due: 2027-03-15 · tags: `ui`
-- [Draw the playing track's waveform](draw-the-playing-track_s-waveform.toml) — priority: low · tags: `ui`
 - [Put the Mac app on the App Store](put-the-mac-app-on-the-app-store.toml) — priority: low · tags: `mac`, `release` · 🔒 blocked by: Put it on the App Store
 - [Share keys between devices with iCloud Keychain](share-keys-between-devices-with-icloud-keychain.toml) — priority: low · tags: `storage`, `mac`
 
-## In Progress (5)
+## In Progress (6)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
 - [More places to keep the music](more-places-to-keep-the-music.toml) — owner: claudia · priority: low · tags: `storage`
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 - [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 - [Put it on the App Store](put-it-on-the-app-store.toml) — priority: medium · tags: `release`
+- [Draw the playing track's waveform](draw-the-playing-track_s-waveform.toml) — owner: claudia · priority: low · tags: `ui`
 
 ## Done (16)
 

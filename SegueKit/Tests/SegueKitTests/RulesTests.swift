@@ -9,6 +9,8 @@ private struct PlayingRules: Decodable {
         var cue_in: Double?
         var segue: Double?
         var cue_out: Double?
+        var gap: Double?
+        var resume: Double?
     }
 
     struct Track: Decodable, CustomTestStringConvertible {
@@ -47,7 +49,8 @@ private func same(_ one: Double, _ other: Double) -> Bool { abs(one - other) < 1
 @Suite struct CuesTests {
     @Test(arguments: PlayingRules.shared.cues)
     fileprivate func agreesWithSegue(track: PlayingRules.Track) {
-        let cues = Cues(length: track.length, cueIn: track.marks.cue_in, next: track.marks.segue, cueOut: track.marks.cue_out)
+        let cues = Cues(length: track.length, cueIn: track.marks.cue_in, next: track.marks.segue, cueOut: track.marks.cue_out,
+                        gapStart: track.marks.gap, resume: track.marks.resume)
         let expected = track.expect
         #expect(same(cues.start, expected.start))
         #expect(same(cues.finish, expected.finish))
@@ -63,6 +66,11 @@ private func same(_ one: Double, _ other: Double) -> Bool { abs(one - other) < 1
 
     @Test func overlapsByAsMuchAsSegue() {
         #expect(PlayingRules.shared.cues.allSatisfy { $0.overlap == Cues.crossfade })
+    }
+
+    @Test func playsNeitherTheSilenceNorWhatTheCuesLeaveOut() {
+        let cues = Cues(length: 200, cueIn: 5, cueOut: 190, gapStart: 60, resume: 160)
+        #expect([0, 5, 60, 159, 160, 195].map { cues.plays(at: $0) } == [false, true, false, false, true, false])
     }
 
     /// Not one of segue's, which leaves this to mpv.

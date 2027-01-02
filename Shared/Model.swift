@@ -156,19 +156,24 @@ final class Model {
     /// playing carries on, since a track is only looked up as it starts.
     func update() async {
         let place = here.place
-        await place.update { found in
+        await place.update(open: { found in
             // Changed to another meanwhile, so it's only for next time.
             guard place === here.place else { return }
             try library.open(found.library, covers: found.covers)
             covers.forget()
             place.downloads.refresh(from: try library.tracks(place.downloads.keys.union(place.downloads.waiting.map(\.key))))
-        }
+        }, openWaveforms: { url in
+            guard place === here.place else { return }
+            try library.open(waveforms: url)
+            player.refreshWaveform()
+        })
     }
 
     private static func openLibrary(of place: Place, in library: Library) {
         library.close()
         guard let found = place.installed else { return }
         do { try library.open(found.library, covers: found.covers) } catch { place.discardLibrary() }
+        if let waveforms = found.waveforms { try? library.open(waveforms: waveforms) }
     }
 
     // MARK: Where the music comes from

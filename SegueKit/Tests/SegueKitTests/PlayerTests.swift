@@ -78,6 +78,25 @@ import Testing
         #expect(abs(end - 4000) < 30)
     }
 
+    @Test func jumpsTheSilenceBeforeAHiddenTrackAndStillCutsOnTime() async throws {
+        let library = try makeLibrary("""
+            INSERT INTO cues VALUES ('a.wav', 'gap', 'detected', 2), ('a.wav', 'resume', 'detected', 8),
+              ('a.wav', 'segue', 'detected', 9), ('a.wav', 'cue_out', 'detected', 9);
+            """)
+        let files = ["a.wav": try Self.tone(0.8, seconds: 9), "b.wav": try Self.tone(0.3, seconds: 1)]
+        let player = Player(library: library, muted: true) { files[$0.key]! }
+        let recording = Recording()
+        recording.attach(to: player.master)
+        player.add([track("a.wav", 9), track("b.wav", 1)])
+        try await until { player.position >= 8 }
+        #expect(player.current?.track.key == "a.wav")
+        try await until { player.current?.track.key == "b.wav" }
+        try await until { !player.isPlaying }
+        // Two seconds, and then the one after the silence. Starting again takes a moment.
+        let change = try #require(recording.peaks.lastIndex { $0 > 0.6 })
+        #expect(abs(change - 3000) < 250)
+    }
+
     @Test func crossfadesEvenlyWhenThereAreNoMarks() async throws {
         let files = ["a.wav": try Self.tone(0.5, seconds: 7), "b.wav": try Self.tone(0.5, seconds: 7)]
         let player = Player(library: try makeLibrary(), muted: true) { files[$0.key]! }

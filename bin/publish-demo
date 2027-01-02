@@ -63,6 +63,10 @@ def problem(folder):
         strays = rows((made / files["covers"]["name"]).read_bytes(), "SELECT folder FROM covers") - folders
         if strays:
             return f"covers for {len(strays)} other folders, such as {sorted(strays)[0]}"
+    if "waveforms" in files:
+        strays = rows(zlib.decompress((made / files["waveforms"]["name"]).read_bytes(), -zlib.MAX_WBITS), "SELECT key FROM waveforms") - here
+        if strays:
+            return f"{len(strays)} waveforms of tracks that aren't in the folder, such as {sorted(strays)[0]}"
     return None
 
 

@@ -51,10 +51,19 @@ struct RandomToggle: View {
 
 /// How far through the track it is, which can be dragged.
 struct PositionSlider: View {
+    var waveformHeight = 48.0
     @Environment(Player.self) private var player
     @State private var scrubbing: Double?
 
     var body: some View {
+        if let waveform = player.waveform {
+            WaveformSlider(waveform: waveform).frame(height: waveformHeight)
+        } else {
+            slider
+        }
+    }
+
+    private var slider: some View {
         Slider(value: Binding(get: { scrubbing ?? min(player.position, player.duration) }, set: { scrubbing = $0 }),
                in: 0...max(player.duration, 1)) {
             Text("Position")

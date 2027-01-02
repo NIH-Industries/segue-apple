@@ -73,7 +73,7 @@ struct SidewaysView: View {
     private var progress: some View {
         HStack(spacing: 12) {
             Text(clock(player.position))
-            ProgressView(value: min(player.position, player.duration), total: max(player.duration, 1))
+            PositionBar(height: 32)
             Text(clock(player.duration))
         }
         .font(.subheadline)
