@@ -1,0 +1,19 @@
+name = "Share keys between devices with iCloud Keychain"
+status = "todo"
+description = """
+Set up a source or Last.fm on one device and the others have it too. Not decided yet whether it's worth it, as there's already a code to scan for another device.
+
+- Mark what's in Shared/Keychain.swift as synchronizable. It's kept to the one device now, so that has to change too, and what people have already saved needs copying over
+- Put the phone and Mac apps in the same keychain access group
+- The Mac app uses the older login keychain, and syncing needs the data protection one. That takes an entitlement and a provisioning profile, for Homebrew's build as well, so it goes well with the signing for the Mac App Store. It should also end the prompts for a password
+- The chosen source and least quality aren't secret, and would go through iCloud's key-value store. Downloads stay on each device
+- Changing or removing a key on one device does so on them all, so the settings should say so
+- Check what the privacy policy says about where keys are kept
+- Keep the codes, for friends and for anyone without iCloud Keychain"""
+created_at = "2027-01-02T04:31:16.749345Z"
+updated_at = "2027-01-02T04:31:16.749345Z"
+tags = [
+    "storage",
+    "mac",
+]
+priority = "low"

@@ -2,7 +2,7 @@
 
 # segue-apple
 
-## Todo (7)
+## Todo (8)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player`
@@ -11,6 +11,7 @@
 - [Try Segue on the iPhone Duo](try-segue-on-the-iphone-duo.toml) — priority: medium · due: 2027-03-15 · tags: `ui`
 - [Draw the playing track's waveform](draw-the-playing-track_s-waveform.toml) — priority: low · tags: `ui`
 - [Put the Mac app on the App Store](put-the-mac-app-on-the-app-store.toml) — priority: low · tags: `mac`, `release` · 🔒 blocked by: Put it on the App Store
+- [Share keys between devices with iCloud Keychain](share-keys-between-devices-with-icloud-keychain.toml) — priority: low · tags: `storage`, `mac`
 
 ## In Progress (5)
 
