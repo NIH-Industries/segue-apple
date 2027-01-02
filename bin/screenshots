@@ -43,12 +43,15 @@ pictures() {
   rm "$out/$device-warm-up.png"
   if [ "$device" != ipad ]; then
     shot 1-playing 25 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SHOW_QUEUE=1
-  fi
-  shot 2-search 15 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SEARCH=music
-  # An iPad shows the search beside it, which would otherwise be empty.
-  if [ "$device" != ipad ]; then
-    shot 3-random 20 dark SIMCTL_CHILD_SEGUE_RANDOM=1 SIMCTL_CHILD_SEGUE_SHOW_QUEUE=1
+    shot 2-roulette 12 light SIMCTL_CHILD_SEGUE_QUEUE=goldberg SIMCTL_CHILD_SEGUE_SHOW_ROULETTE=1
+    shot 3-search 15 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SEARCH=music
+    shot 4-random 20 dark SIMCTL_CHILD_SEGUE_RANDOM=1 SIMCTL_CHILD_SEGUE_SHOW_QUEUE=1
+    # Last, as it stays on its side.
+    shot 5-sideways 20 dark SIMCTL_CHILD_SEGUE_QUEUE=ashes SIMCTL_CHILD_SEGUE_SIDEWAYS=1
   else
+    shot 1-roulette 12 light SIMCTL_CHILD_SEGUE_QUEUE=goldberg SIMCTL_CHILD_SEGUE_SHOW_ROULETTE=1
+    shot 2-search 15 light SIMCTL_CHILD_SEGUE_QUEUE=komiku SIMCTL_CHILD_SEGUE_SEARCH=music
+    # It shows the search beside what's playing, which would otherwise be empty.
     shot 3-random 20 dark SIMCTL_CHILD_SEGUE_RANDOM=1 SIMCTL_CHILD_SEGUE_SEARCH=kimiko
   fi
 }

@@ -56,6 +56,10 @@ struct SearchView: View {
             showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil && !isWide
             showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
             showingRoulette = environment["SEGUE_SHOW_ROULETTE"] != nil
+            if environment["SEGUE_SIDEWAYS"] != nil {
+                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            }
             if let link = environment["SEGUE_LINK"].flatMap(URL.init) { offer(link) }
         }
         #endif

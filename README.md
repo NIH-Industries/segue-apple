@@ -133,6 +133,7 @@ build these environment variables are read at launch:
 | `SEGUE_SHOW_QUEUE` | starts with the queue open, or the popover on a Mac |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |
 | `SEGUE_SHOW_ROULETTE` | starts with Cover Roulette open |
+| `SEGUE_SIDEWAYS` | starts with a phone on its side |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
 | `SEGUE_OFFLINE` | behaves as if there's no internet |
 | `SEGUE_MUTE` | plays silently |
