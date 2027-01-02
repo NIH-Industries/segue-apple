@@ -30,6 +30,9 @@ Segue knows where each track really starts and ends. It crossfades those that fa
 FIND IT AND PLAY IT
 Search by artist, album or title. Tap a track to queue it, or hold it to queue the whole album. Or play your entire collection at random, for as long as you like.
 
+COVER ROULETTE
+Fill the screen with your album covers and watch them change. Tap one to queue the album.
+
 TAKE IT WITH YOU
 Download tracks for when there's no signal. With no internet, Segue shows what you've downloaded.
 
