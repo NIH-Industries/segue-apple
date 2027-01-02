@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let popover = NSPopover()
     private let opening = Opening()
     private var settings: NSWindow?
+    private var roulette: NSWindow?
     private var model: Model? { try? Model.shared.get() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -35,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         if environment["SEGUE_SHOW_SETTINGS"] != nil { openSettings() }
+        if environment["SEGUE_SHOW_ROULETTE"] != nil { openRoulette() }
         if environment["SEGUE_SEARCH"] != nil || environment["SEGUE_SHOW_QUEUE"] != nil {
             // The icon isn't in its place yet.
             Task {
@@ -62,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         switch Model.shared {
         case .success(let model):
             PopoverView(opening: opening, openSettings: { [weak self] in self?.openSettings() },
+                        openRoulette: { [weak self] in self?.openRoulette() },
                         close: { [weak self] in self?.popover.performClose(nil) })
                 .environment(model).environment(model.player).environment(model.scrobbler)
         case .failure(let error):
@@ -106,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             let random = add(to: menu, "Random Play", #selector(toggleRandom))
             random.state = player.isRandom ? .on : .off
             random.isEnabled = model?.installed != nil
+            add(to: menu, "Cover Roulette", #selector(openRoulette)).isEnabled = model?.installed != nil
             menu.addItem(.separator())
         }
         add(to: menu, "Settings…", #selector(openSettings))
@@ -181,6 +185,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         NSApp.activate()
         settings?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: Cover roulette
+
+    @objc private func openRoulette() {
+        guard let model else { return }
+        popover.performClose(nil)
+        if roulette == nil {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1020, height: 680),
+                                  styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: true)
+            window.title = "Cover Roulette"
+            window.contentMinSize = NSSize(width: 340, height: 340)
+            window.collectionBehavior = .fullScreenPrimary
+            window.isReleasedWhenClosed = false
+            let wall = RouletteView { [weak window] in window?.occlusionState.contains(.visible) == true }
+                .environment(model).environment(model.player).environment(model.scrobbler)
+            let hosting = NSHostingView(rootView: wall)
+            // The window says how big it is, not the covers.
+            hosting.sizingOptions = []
+            window.contentView = hosting
+            window.center()
+            window.setFrameAutosaveName("Cover Roulette")
+            roulette = window
+        }
+        NSApp.activate()
+        roulette?.makeKeyAndOrderFront(nil)
     }
 
     /// Never seen, but without one there is no pasting a key with ⌘V.

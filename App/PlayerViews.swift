@@ -123,3 +123,28 @@ struct SettingsView: View {
         }
     }
 }
+
+/// The wall of covers, over everything but what's playing.
+struct RouletteScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var showingQueue = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            RouletteView { UIApplication.shared.applicationState == .active }
+                .ignoresSafeArea(edges: [.top, .horizontal])
+                .overlay(alignment: .topTrailing) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: .circle)
+                        .padding()
+                }
+            NowPlayingBar { showingQueue = true }
+        }
+        .background(.black)
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showingQueue) { QueueView() }
+    }
+}

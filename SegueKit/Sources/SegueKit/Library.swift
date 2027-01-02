@@ -161,6 +161,18 @@ public final class Library: @unchecked Sendable {
         return found
     }
 
+    /// A track from each album that has a cover, for those with something to play.
+    public func albumsWithCovers(only keys: Set<String>? = nil) throws -> [Track] {
+        guard hasCovers else { return [] }
+        // What's left of a key without the letters of its file name is its folder.
+        return try tracks("""
+            SELECT tracks.*, \(kbpsColumn), min(tracks.key) FROM tracks \(qualityJoin)
+            JOIN art.covers ON covers.folder = rtrim(rtrim(tracks.key, replace(tracks.key, '/', '')), '/')
+              AND covers.album = ifnull(tracks.album, '')
+            WHERE 1 \(isOneOf(keys, 1)) GROUP BY covers.folder, covers.album
+            """, json(keys)).filter(\.isPlayable)
+    }
+
     /// Words only, quoted so none is read as fts5 syntax, and every one a prefix.
     static func terms(_ text: String) -> String {
         text.precomposedStringWithCanonicalMapping

@@ -8,6 +8,7 @@ struct PopoverView: View {
     @AppStorage("leastQuality") private var leastQuality = 0
     let opening: Opening
     let openSettings: () -> Void
+    let openRoulette: () -> Void
     let close: () -> Void
     @State private var text = ""
     @State private var tracks: [Track] = []
@@ -132,6 +133,7 @@ struct PopoverView: View {
             Spacer()
             Menu("More", systemImage: "gearshape") {
                 if model.source.kind == .demo { Link("Play your own music…", destination: Source.guideAddress) }
+                Button("Cover Roulette", action: openRoulette).disabled(model.installed == nil)
                 Button("Settings…", action: openSettings)
                 Button("Quit Segue") { NSApp.terminate(nil) }
             }

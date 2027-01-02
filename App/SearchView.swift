@@ -14,6 +14,7 @@ struct SearchView: View {
     @State private var problem: String?
     @State private var showingQueue = false
     @State private var showingSettings = false
+    @State private var showingRoulette = false
     /// On a phone on its side, which shows what is playing until asked to search.
     @State private var searchingSideways = false
 
@@ -54,6 +55,7 @@ struct SearchView: View {
             searchingSideways = environment["SEGUE_SEARCH"] != nil
             showingQueue = environment["SEGUE_SHOW_QUEUE"] != nil && !isWide
             showingSettings = environment["SEGUE_SHOW_SETTINGS"] != nil
+            showingRoulette = environment["SEGUE_SHOW_ROULETTE"] != nil
             if let link = environment["SEGUE_LINK"].flatMap(URL.init) { offer(link) }
         }
         #endif
@@ -61,6 +63,7 @@ struct SearchView: View {
         .asksAboutOfferedSource()
         .sheet(isPresented: $showingQueue) { QueueView() }
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        .fullScreenCover(isPresented: $showingRoulette) { RouletteScreen() }
     }
 
     private var search: some View {
@@ -119,6 +122,11 @@ struct SearchView: View {
                 if model.installed != nil, !isWide {
                     ToolbarItem(placement: .topBarLeading) { RandomToggle() }
                 }
+                if model.installed != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Cover Roulette", systemImage: "square.grid.3x3.fill") { showingRoulette = true }
+                    }
+                }
                 if isSideways, model.installed != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Playing", systemImage: "play.square") { searchingSideways = false }
@@ -138,8 +146,8 @@ struct SearchView: View {
     /// Nothing can be asked from behind a sheet, so they're put away first.
     private func offer(_ link: URL) {
         guard let source = Source(link: link) else { return }
-        let isCovered = showingQueue || showingSettings
-        (showingQueue, showingSettings) = (false, false)
+        let isCovered = showingQueue || showingSettings || showingRoulette
+        (showingQueue, showingSettings, showingRoulette) = (false, false, false)
         Task {
             if isCovered { try? await Task.sleep(for: .milliseconds(700)) }
             model.offered = source

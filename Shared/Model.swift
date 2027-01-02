@@ -137,6 +137,19 @@ final class Model {
         return album.filter { keys.contains($0.key) }
     }
 
+    /// The tracks that share its cover. Others may share its folder.
+    func albumWithCover(of track: Track) throws -> [Track] {
+        let album = try album(of: track).filter { $0.album == track.album }
+        return album.isEmpty ? [track] : album
+    }
+
+    /// A track from each album there's a cover to show for.
+    func albumsWithCovers() async -> [Track] {
+        let library = library
+        let keys = reachability.isOffline ? downloads.keys : nil
+        return await Task.detached { (try? library.albumsWithCovers(only: keys)) ?? [] }.value
+    }
+
     func wholeAlbum(of track: Track) -> [Track] { (try? library.album(of: track)) ?? [track] }
 
     /// Looks for a newer library, and has it take the place of this one. What's

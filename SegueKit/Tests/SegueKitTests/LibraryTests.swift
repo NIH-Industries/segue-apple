@@ -106,6 +106,21 @@ func makeDatabase(at url: URL, _ sql: String) throws {
         #expect(try makeLibrary().cover(for: Track(id: 1, key: "x/1.mp3", album: "two")) == nil)
     }
 
+    @Test func givesATrackFromEachAlbumWithACover() throws {
+        let library = try makeLibrary("""
+            INSERT INTO tracks (id, key, album) VALUES (1, 'x y/é/2.mp3', 'one'), (2, 'x y/é/1.mp3', 'one'), (3, 'x y/é/3.mp3', 'two'),
+              (4, 'x y/4.mp3', 'one'), (5, 'loose.mp3', NULL), (6, 'w/6.wma', 'wma');
+            """, covers: """
+            INSERT INTO covers VALUES ('x y/é', 'one', '', x'01'), ('x y/é', 'two', '', x'02'), ('', '', '', x'03'),
+              ('w', 'wma', '', x'04'), ('gone', 'gone', '', x'05');
+            """)
+        let found = try library.albumsWithCovers()
+        #expect(Set(found.map(\.id)) == [2, 3, 5])
+        #expect(try found.allSatisfy { try library.cover(for: $0) != nil })
+        #expect(try library.albumsWithCovers(only: ["x y/é/3.mp3", "x y/4.mp3"]).map(\.id) == [3])
+        #expect(try self.library.albumsWithCovers().isEmpty)
+    }
+
     @Test func leavesOutWhatIsKnownToSoundPoor() throws {
         let library = try makeLibrary("""
             INSERT INTO tracks (id, key, title, artist) VALUES (1, 'x/1.mp3', 'one', 'a'), (2, 'x/2.mp3', 'two', 'a'),

@@ -89,6 +89,12 @@ The shuffle button plays the whole collection at random until it's turned off, l
 quality chosen in settings. Anything queued by hand goes ahead of the random tracks. It downloads ten tracks ahead
 rather than three, to last through places with no signal.
 
+## Cover Roulette
+
+A wall of covers, as many as fit, with one changing for another every second or so. Tap or click one to queue its album.
+On the phone and iPad it's the grid at the top of the search, and on a Mac it's in the menu, as a window that can fill the
+screen. Albums without a cover don't appear. If there are too few to go round, some are there more than once.
+
 ## With no internet
 
 Hold a track, or right click it on a Mac, to download it or its album. Downloads are kept until they are removed, and
@@ -126,6 +132,7 @@ build these environment variables are read at launch:
 | `SEGUE_SEARCH` | words to start with in the search box |
 | `SEGUE_SHOW_QUEUE` | starts with the queue open, or the popover on a Mac |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |
+| `SEGUE_SHOW_ROULETTE` | starts with Cover Roulette open |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |
 | `SEGUE_OFFLINE` | behaves as if there's no internet |
 | `SEGUE_MUTE` | plays silently |

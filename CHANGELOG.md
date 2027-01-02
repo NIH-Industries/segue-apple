@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cover Roulette: a wall of album covers that keep changing. Choose one to queue its album
 - Settings link to the privacy policy
 
 ## 0.1.2 - 2026-12-31
