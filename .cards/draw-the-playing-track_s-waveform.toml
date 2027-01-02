@@ -1,0 +1,16 @@
+name = "Draw the playing track's waveform"
+status = "todo"
+description = """
+The terminal player draws the shape of the whole playing track, winamp style, since segue 0.7.0. The same on a phone, iPad and Mac.
+
+- segue doesn't publish them yet, so that comes first. They're in ~/.segue/waveforms.db, kept out of the library so that it doesn't grow: a track's key, its seconds, and 400 bytes of level, from 0 for -60 dB or quieter to 255 for full scale
+- About 20 MB for 43,000 tracks. Either a third file in the manifest, fetched after the library and covers, or each track's on its own as it's downloaded
+- An app that doesn't know about a third file ignores it, so segue can publish it before the app is out. Publisher's sweep has to clear away old ones too
+- Draw it as WaveformStrip does, which takes decibels back to amplitude, averages for the width there is, and scales to the loudest: what's played in one colour, what's to come in another, and what the cues leave out faint
+- Drag along it to move through the track, in place of the plain bar
+- Nothing to draw for a track that hasn't been listened to, or a collection published by an older segue, so keep the plain bar for those
+- The apps also ignore the marks for the long silence before a hidden track (gap and resume). Skip it here too, or the waveform shows a silence that segue would jump over"""
+created_at = "2027-01-02T03:34:57.126543Z"
+updated_at = "2027-01-02T03:34:57.126543Z"
+tags = ["ui"]
+priority = "low"
