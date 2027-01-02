@@ -48,19 +48,6 @@ public enum Source: Equatable, Sendable {
         }
     }
 
-    /// From the link in the code that segue setup shows. Anything can open a link,
-    /// so it's only ever an offer, for someone to agree to.
-    ///
-    ///     segue://source?kind=backblaze&id=<key ID>&key=<application key>
-    public init?(link: URL) {
-        guard let parts = URLComponents(url: link, resolvingAgainstBaseURL: false),
-              parts.scheme?.lowercased() == "segue", parts.host == "source" else { return nil }
-        let items = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
-        guard items["kind"] == Kind.backblaze.rawValue, let id = items["id"], let key = items["key"],
-              !id.isEmpty, !key.isEmpty else { return nil }
-        self = .backblaze(B2Credentials(keyID: id, applicationKey: key))
-    }
-
     public func client(session: URLSession = .shared) -> any SourceClient {
         switch self {
         case .demo: WebClient(address: WebAddress(url: Source.demoAddress), session: session)
@@ -119,7 +106,7 @@ public enum Source: Equatable, Sendable {
         return parts
     }
 
-    private static let unreserved = CharacterSet(charactersIn:
+    static let unreserved = CharacterSet(charactersIn:
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
 
     /// Per segment, so the separators between them survive it.

@@ -37,6 +37,9 @@ Choose another in the settings to play your own:
 GitHub Pages, in a public bucket, or anywhere else that doesn't ask for a key or password: anyone could copy it, and
 sharing music you don't have the rights to is likely to be against the law. The app warns you if it finds that anyone could get at it.
 
+To set up another device, choose **Show a code for another device** in the settings and point its camera at it. The code is
+a `segue://source` link holding the key or password, so don't keep a picture of it. `SourceLink.swift` has the format.
+
 Keys and passwords are kept in the keychain. Each source has a library and downloads of its own, which are still there
 when you change back to it. Changing stops what's playing and empties the queue.
 
@@ -132,6 +135,7 @@ build these environment variables are read at launch:
 | `SEGUE_SEARCH` | words to start with in the search box |
 | `SEGUE_SHOW_QUEUE` | starts with the queue open, or the popover on a Mac |
 | `SEGUE_SHOW_SETTINGS` | starts with the settings open |
+| `SEGUE_SHOW_CODE` | shows the code for another device, once the settings are open |
 | `SEGUE_SHOW_ROULETTE` | starts with Cover Roulette open |
 | `SEGUE_SIDEWAYS` | starts with a phone on its side |
 | `SEGUE_ENDINGS` | plays only the start and end of each track |

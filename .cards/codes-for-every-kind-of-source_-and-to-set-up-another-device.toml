@@ -1,0 +1,18 @@
+name = "Codes for every kind of source, and to set up another device"
+status = "inprogress"
+owner = "claudia"
+description = """
+The code only worked for Backblaze. Once one device is set up, it should be able to set up the rest.
+
+- Built 2027-01-02: links for S3 and web addresses, and a code in the settings that holds whichever source is in use. SourceLink.swift has the format, which Android and segue setup should follow
+- The offer names the server that an S3 or web address goes to, as anyone can make a code
+- Every device that scans it shares the one key, so losing one means a new key for them all
+- Tested as far as iOS asking to open Segue, in the simulator. Still to do: scan one between two real devices, and see the code on a Mac
+- A Mac has no camera app to scan with, so it can show a code but not take one"""
+created_at = "2027-01-02T01:49:31.709003Z"
+updated_at = "2027-01-02T01:49:31.709003Z"
+tags = [
+    "ui",
+    "storage",
+]
+priority = "medium"

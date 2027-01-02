@@ -10,13 +10,14 @@
 - [Scrobble without needing your own Last.fm key](scrobble-without-needing-your-own-last_fm-key.toml) — priority: medium · tags: `scrobbling`
 - [Try Segue on the iPhone Duo](try-segue-on-the-iphone-duo.toml) — priority: medium · due: 2027-03-15 · tags: `ui`
 
-## In Progress (5)
+## In Progress (6)
 
 - [Try it on a real phone](try-it-on-a-real-phone.toml) — priority: high · tags: `audio`
 - [More places to keep the music](more-places-to-keep-the-music.toml) — owner: claudia · priority: low · tags: `storage`
 - [Mac app in the menu bar](mac-app-in-the-menu-bar.toml) — owner: claudia · tags: `mac`, `ui`
 - [Play with no internet](play-with-no-internet.toml) — owner: claudia · tags: `offline`, `player`, `ui`
 - [Put it on the App Store](put-it-on-the-app-store.toml) — priority: medium · tags: `release`
+- [Codes for every kind of source, and to set up another device](codes-for-every-kind-of-source_-and-to-set-up-another-device.toml) — owner: claudia · priority: medium · tags: `ui`, `storage`
 
 ## Done (15)
 

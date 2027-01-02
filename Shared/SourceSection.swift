@@ -9,6 +9,7 @@ struct SourceSection: View {
     @State private var isChanging = false
     @State private var isBusy = false
     @State private var isForgetting = false
+    @State private var isShowingCode = false
     @State private var problem: String?
     /// Works, but for anyone, so it isn't used without asking.
     @State private var exposed: Source?
@@ -36,6 +37,8 @@ struct SourceSection: View {
                 Link("Who made this music", destination: Source.demoAddress)
             } else if let saved, !isChanging {
                 if let detail = saved.detail { LabeledContent(detail.label, value: detail.value) }
+                Button("Show a code for another device") { isShowingCode = true }
+                    .sheet(isPresented: $isShowingCode) { SourceCodeView(source: saved) }
                 Button("Change") { isChanging = true }
                 Button("Forget", role: .destructive) { isForgetting = true }
                     .confirmationDialog("Forget \(kind.title), and remove what was downloaded from it?",
@@ -63,7 +66,12 @@ struct SourceSection: View {
             }
         }
         .plainTyping()
-        .onAppear { kind = model.source.kind }
+        .onAppear {
+            kind = model.source.kind
+            #if DEBUG
+            isShowingCode = ProcessInfo.processInfo.environment["SEGUE_SHOW_CODE"] != nil
+            #endif
+        }
         .onChange(of: kind) {
             clear()
             guard kind != model.source.kind, let saved = SavedSources.load(kind) else { return }

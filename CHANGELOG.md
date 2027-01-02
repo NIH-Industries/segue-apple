@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show a code in the settings that sets up another device with the same music, whatever kind of source it is
+- Codes work for S3 and web addresses, as well as Backblaze
+
 ## 0.2.0 - 2027-01-02
 
 - Cover Roulette: a wall of album covers that keep changing. Choose one to queue its album

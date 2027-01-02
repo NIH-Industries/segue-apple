@@ -58,9 +58,14 @@ private struct SourceOffer: ViewModifier {
     }
 
     private func question(_ source: Source) -> String {
-        let warning = "Only use one that you made with segue setup."
+        // Anyone can make a code, so say where it goes.
+        let place = switch source {
+        case .demo, .backblaze: ""
+        case .s3, .web: "It's at \(source.server.host() ?? source.server.absoluteString). "
+        }
+        let warning = "\(place)Only use one from segue setup, or from another device of yours."
         guard let saved = SavedSources.load(source.kind), saved != source else { return warning }
-        return "\(warning) It takes the place of the \(source.kind.title) key you have now."
+        return "\(warning) It takes the place of what you've saved for \(source.kind.title)."
     }
 
     private func check(_ source: Source) async {

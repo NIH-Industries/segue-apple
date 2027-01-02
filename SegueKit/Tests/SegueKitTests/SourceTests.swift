@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import Testing
 @testable import SegueKit
@@ -81,10 +82,37 @@ extension SourceTests {
             func source(_ text: String) throws -> Source? { Source(link: try #require(URL(string: text))) }
             #expect(try source("segue://source?kind=backblaze&id=005abc&key=K005%2Fa%2Bb")
                 == .backblaze(B2Credentials(keyID: "005abc", applicationKey: "K005/a+b")))
-            for text in ["segue://source?kind=backblaze&id=005abc", "segue://source?kind=backblaze&id=&key=a", "segue://source?kind=web&id=a&key=b",
+            #expect(try source("segue://source?kind=web&address=https%3A%2F%2Foldpc.tail1.ts.net&user=me&password=a%20b%26c")
+                == .web(try #require(WebAddress("oldpc.tail1.ts.net", user: "me", password: "a b&c"))))
+            #expect(try source("segue://source?kind=web&address=music.example") == .web(try #require(WebAddress("music.example"))))
+            #expect(try source("segue://source?kind=s3&server=s3.example&bucket=music&id=a&key=b%2Fc")
+                == .s3(try #require(S3Bucket(server: "s3.example", name: "music", keyID: "a", secret: "b/c"))))
+            for text in ["segue://source?kind=web&address=ftp%3A%2F%2Fa", "segue://source?kind=web&address=", "segue://source?kind=demo",
+                         "segue://source?kind=s3&server=s3.example&bucket=music&id=a", "segue://source?kind=backblaze&id=005abc", "segue://source?kind=backblaze&id=&key=a", "segue://source?kind=web&id=a&key=b",
                          "segue://play?kind=backblaze&id=a&key=b", "https://source?kind=backblaze&id=a&key=b", "segue://source"] {
                 #expect(try source(text) == nil)
             }
+        }
+
+        /// By way of the picture, as a camera would.
+        @Test func anotherDeviceCanReadItsCode() throws {
+            let awkward = "a+b/c&d=e #%é🎵"
+            let sources: [Source] = [
+                .backblaze(B2Credentials(keyID: "005abc", applicationKey: awkward)),
+                .s3(try #require(S3Bucket(server: "https://s3.example:9000/a%20b", region: "eu-west-1", name: "my music", keyID: "id", secret: awkward))),
+                .web(try #require(WebAddress("http://nas.local:8080/a%20b", user: "me", password: awkward))),
+                .web(try #require(WebAddress("music.example"))),
+            ]
+            let reader = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil))
+            for source in sources {
+                let code = try #require(source.code)
+                let large = CIImage(cgImage: code).samplingNearest().transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+                let read = reader.features(in: large).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+                #expect(read == [source.link?.absoluteString])
+                let text = try #require(read.first)
+                #expect(Source(link: try #require(URL(string: text))) == source)
+            }
+            #expect(Source.demo.link == nil && Source.demo.code == nil)
         }
 
         @Test func isTheSameCollectionWhateverThePassword() throws {
