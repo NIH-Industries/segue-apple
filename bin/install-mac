@@ -9,8 +9,12 @@ xcodebuild -quiet -project Segue.xcodeproj -scheme SegueMac -configuration Relea
 built="tmp/build-mac/Build/Products/Release/Segue.app"
 [ "$1" = build ] && { echo "$built"; exit; }
 app="/Applications/Segue.app"
-if [ -d "$app" ] && [ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" != name.ryall.segue-mac ]; then
-  echo "$app is something else"; exit 1
+if [ -d "$app" ]; then
+  case "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" in
+    # It was segue-mac up to 0.3.0.
+    name.ryall.segue | name.ryall.segue-mac) ;;
+    *) echo "$app is something else"; exit 1 ;;
+  esac
 fi
 pkill -f "^$app/Contents/MacOS/Segue"
 # It can't be opened again until it has finished quitting.

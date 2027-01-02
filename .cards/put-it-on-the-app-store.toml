@@ -18,8 +18,8 @@ To do:
 - The privacy form. Data Not Collected looks right, but check it against Apple's definitions, Last.fm above all
 - Age rating, price and countries
 - Hear from friends through TestFlight. It's on Mark's phone, and was submitted for outside testers on 2026-12-31. Once Apple approves it, turn on the group's public link
-- Decide whether the Mac app goes there as well, or stays with Homebrew"""
+- The Mac app has a card of its own: Put the Mac app on the App Store"""
 created_at = "2026-12-31T00:44:44.247632Z"
-updated_at = "2026-12-31T00:56:16.274965Z"
+updated_at = "2027-01-02T04:26:01.356276Z"
 tags = ["release"]
 priority = "medium"

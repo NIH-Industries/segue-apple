@@ -89,7 +89,8 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue-mac
+        # The same as the phone's, so the App Store can list them as one app.
+        PRODUCT_BUNDLE_IDENTIFIER: name.ryall.segue
         PRODUCT_NAME: Segue
         PRODUCT_MODULE_NAME: SegueMac
         SWIFT_VERSION: "5"

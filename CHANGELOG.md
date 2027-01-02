@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Mac app has the same bundle id as the phone's, name.ryall.segue, so macOS takes it for a new app. It starts
+  with its settings and downloads empty, and may ask to use the keys it saved before. What the old one kept is in
+  `~/Library/Containers/name.ryall.segue-mac`, which can be deleted
+
 ## 0.3.0 - 2027-01-02
 
 - Show a code in the settings that sets up another device with the same music, whatever kind of source it is.

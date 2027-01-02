@@ -1,0 +1,23 @@
+name = "Put the Mac app on the App Store"
+status = "todo"
+description = """
+As a second platform of Segue Player in App Store Connect, so it's one listing and one purchase. Homebrew can carry on beside it.
+
+Done:
+- The Mac app's bundle id is name.ryall.segue, the same as the phone's, which one listing needs. It was name.ryall.segue-mac up to 0.3.0
+- It's sandboxed already, with a category
+
+To do:
+- Add macOS to the app in App Store Connect
+- Sign it for the App Store. The project signs with a Developer ID, which is only for outside it, so this needs App Store distribution signing, a provisioning profile and a .pkg
+- Have bin/testflight build and upload the Mac app too. TestFlight takes it as a build of its own, with its own review for outside testers
+- Mac screenshots, and words in store/listing.md for an app that's only in the menu bar
+- Check that the keys it saves can be read by both the App Store's build and Homebrew's, or say what happens when someone swaps"""
+created_at = "2027-01-02T04:26:01.361344Z"
+updated_at = "2027-01-02T04:26:01.361344Z"
+tags = [
+    "mac",
+    "release",
+]
+priority = "low"
+blocked_by = ["Put it on the App Store"]

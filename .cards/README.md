@@ -2,7 +2,7 @@
 
 # segue-apple
 
-## Todo (6)
+## Todo (7)
 
 - [UI smoke test](ui-smoke-test.toml) — priority: medium · tags: `ui`, `tests`
 - [Android prototype](android-prototype.toml) — priority: low · tags: `android`, `player`
@@ -10,6 +10,7 @@
 - [Scrobble without needing your own Last.fm key](scrobble-without-needing-your-own-last_fm-key.toml) — priority: medium · tags: `scrobbling`
 - [Try Segue on the iPhone Duo](try-segue-on-the-iphone-duo.toml) — priority: medium · due: 2027-03-15 · tags: `ui`
 - [Draw the playing track's waveform](draw-the-playing-track_s-waveform.toml) — priority: low · tags: `ui`
+- [Put the Mac app on the App Store](put-the-mac-app-on-the-app-store.toml) — priority: low · tags: `mac`, `release` · 🔒 blocked by: Put it on the App Store
 
 ## In Progress (5)
 
