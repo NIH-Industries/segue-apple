@@ -9,8 +9,12 @@ The terminal player draws the shape of the whole playing track, winamp style, si
 - Draw it as WaveformStrip does, which takes decibels back to amplitude, averages for the width there is, and scales to the loudest: what's played in one colour, what's to come in another, and what the cues leave out faint
 - Drag along it to move through the track, in place of the plain bar
 - Nothing to draw for a track that hasn't been listened to, or a collection published by an older segue, so keep the plain bar for those
-- The apps also ignore the marks for the long silence before a hidden track (gap and resume). Skip it here too, or the waveform shows a silence that segue would jump over"""
+- The apps also ignore the marks for the long silence before a hidden track (gap and resume). Skip it here too, or the waveform shows a silence that segue would jump over
+
+
+- 2027-01-02: segue publish sends them, in one file, not released yet. It's files.waveforms in the manifest, compressed as the library is: a sqlite database with waveforms (key, seconds, shape), only for tracks in the library. About 15 MB for 45,000 tracks
+- It changes whenever any track is listened to, so fetch it after the library and covers, and don't hold them up for it"""
 created_at = "2027-01-02T03:34:57.126543Z"
-updated_at = "2027-01-02T03:34:57.126543Z"
+updated_at = "2027-01-02T03:38:04.500150Z"
 tags = ["ui"]
 priority = "low"
