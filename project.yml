@@ -27,6 +27,7 @@ targets:
         CFBundleDisplayName: Segue
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSFaceIDUsageDescription: Checks it's you before showing a code that holds your key or password.
         UILaunchScreen: {}
         # What the code that segue setup shows is a link to.
         CFBundleURLTypes: &links

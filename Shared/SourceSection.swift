@@ -37,7 +37,7 @@ struct SourceSection: View {
                 Link("Who made this music", destination: Source.demoAddress)
             } else if let saved, !isChanging {
                 if let detail = saved.detail { LabeledContent(detail.label, value: detail.value) }
-                Button("Show a code for another device") { isShowingCode = true }
+                Button("Show a code for another device") { Task { await showCode() } }
                     .sheet(isPresented: $isShowingCode) { SourceCodeView(source: saved) }
                 Button("Change") { isChanging = true }
                 Button("Forget", role: .destructive) { isForgetting = true }
@@ -69,7 +69,7 @@ struct SourceSection: View {
         .onAppear {
             kind = model.source.kind
             #if DEBUG
-            isShowingCode = ProcessInfo.processInfo.environment["SEGUE_SHOW_CODE"] != nil
+            if ProcessInfo.processInfo.environment["SEGUE_SHOW_CODE"] != nil { Task { await showCode() } }
             #endif
         }
         .onChange(of: kind) {
@@ -132,6 +132,22 @@ struct SourceSection: View {
         do {
             try await model.use(source)
             clear()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    /// It holds the key or password, which the settings never show otherwise.
+    private func showCode() async {
+        problem = nil
+        #if os(iOS)
+        let reason = "Show a code that holds your key or password"
+        #else
+        // Which follows "Segue is trying to".
+        let reason = "show a code that holds your key or password"
+        #endif
+        do {
+            isShowingCode = try await Owner.isHere(to: reason)
         } catch {
             problem = error.localizedDescription
         }

@@ -37,7 +37,8 @@ Choose another in the settings to play your own:
 GitHub Pages, in a public bucket, or anywhere else that doesn't ask for a key or password: anyone could copy it, and
 sharing music you don't have the rights to is likely to be against the law. The app warns you if it finds that anyone could get at it.
 
-To set up another device, choose **Show a code for another device** in the settings and point its camera at it. The code is
+To set up another device, choose **Show a code for another device** in the settings and point its camera at it. It asks for
+your face, fingerprint or passcode first. The code is
 a `segue://source` link holding the key or password, so don't keep a picture of it. `SourceLink.swift` has the format.
 
 Keys and passwords are kept in the keychain. Each source has a library and downloads of its own, which are still there
