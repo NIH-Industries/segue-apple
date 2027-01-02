@@ -7,14 +7,14 @@ The code only worked for Backblaze. Once one device is set up, it should be able
 - Built 2027-01-02: links for S3 and web addresses, and a code in the settings that holds whichever source is in use. SourceLink.swift has the format, which Android and segue setup should follow
 - The offer names the server that an S3 or web address goes to, as anyone can make a code
 - Every device that scans it shares the one key, so losing one means a new key for them all
-- Tested as far as iOS asking to open Segue, in the simulator. Still to do: scan one between two real devices, and see the code on a Mac
+- Tested as far as iOS asking to open Segue, in the simulator.
 - A Mac has no camera app to scan with, so it can show a code but not take one
 
 
-- Asks for a face, fingerprint or passcode before showing the code. Tried with a fingerprint in the simulator. A device with no passcode should skip it, which a simulator can't show, and a Mac is still to try
+- Asks for a face, fingerprint or passcode before showing the code. Tried with a fingerprint in the simulator. A device with no passcode should skip it, which a simulator can't show
 
 
-- Scanned for real from Mark's iPhone to the iPad on 2027-01-02, and released as 0.3.0. Showing one on a Mac is still to be tried"""
+- Scanned for real from Mark's iPhone to the iPad on 2027-01-02, and released as 0.3.0. Showing one on a Mac works too, tried the same day. Only a device with no passcode is still to be tried"""
 created_at = "2027-01-02T01:49:31.709003Z"
 updated_at = "2027-01-02T02:02:02.997275Z"
 tags = [
